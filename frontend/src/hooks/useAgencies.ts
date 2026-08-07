@@ -13,6 +13,7 @@ const emptyPagination: PaginationMeta = {
 };
 
 export function useAgencies(params: ListParams = {}) {
+  const { limit, page, search } = params;
   const [agencies, setAgencies] = useState<Agency[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>(emptyPagination);
   const [loading, setLoading] = useState(true);
@@ -22,7 +23,7 @@ export function useAgencies(params: ListParams = {}) {
     try {
       setLoading(true);
       setError(null);
-      const result = await agenciesService.getAll(params);
+      const result = await agenciesService.getAll({ limit, page, search });
       setAgencies(result.items);
       setPagination(result.pagination);
     } catch (err) {
@@ -30,7 +31,7 @@ export function useAgencies(params: ListParams = {}) {
     } finally {
       setLoading(false);
     }
-  }, [params.limit, params.page, params.search]);
+  }, [limit, page, search]);
 
   useEffect(() => {
     void refetch();

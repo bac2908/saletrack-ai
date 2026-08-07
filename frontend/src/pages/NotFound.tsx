@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import PageContainer from '../components/layout/PageContainer';
 
 export default function NotFound() {

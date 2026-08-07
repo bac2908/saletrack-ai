@@ -174,7 +174,7 @@ Tóm tắt ngắn (1 câu): tôi đã sử dụng trợ lý AI để tăng tốc
 2) Phạm vi AI hỗ trợ (cụ thể)
 
 - Phân tích nhanh repo và liệt kê file cấu hình quan trọng.
-- Thiết kế sơ bộ Prisma models và sinh seed data tiếng Việt.
+- Thiết kế sơ bộ Prisma models và sinh seed data tiếng Việt.P
 - Sinh scaffolding cho REST API (routes/controllers/services) và validator schemas.
 - Chuyển layout HTML thành React + TypeScript components; viết hooks và `services/api.ts`.
 - Việt hóa UI visible strings (menu, labels, placeholders, tooltips) và thêm tính năng "Tìm nhanh" trên Dashboard.

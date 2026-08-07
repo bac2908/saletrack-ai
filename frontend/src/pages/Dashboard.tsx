@@ -31,17 +31,7 @@ function MetricCard({
   );
 }
 
-function PipelineRow({
-  color,
-  label,
-  value,
-  width,
-}: {
-  color: string;
-  label: string;
-  value: string;
-  width: string;
-}) {
+function PipelineRow({ color, label, value, width }: { color: string; label: string; value: string; width: string }) {
   return (
     <div>
       <div className="mb-3 flex items-center justify-between font-mono text-sm uppercase tracking-[0.16em]">
@@ -174,9 +164,11 @@ export default function Dashboard() {
                 </p>
                 <p>
                   Tổng doanh thu dự kiến đang là{' '}
-                  <span className="font-mono text-text-strong">{formatCurrency(dashboard?.totalExpectedRevenue ?? 0)}</span>.
-                  Tỷ lệ đã chốt hiện đạt <span className="font-mono text-accent-mint">{closedPercent}%</span>, trong khi
-                  nhóm cần theo dõi thêm chiếm <span className="font-mono text-accent-amber">{lostPercent}%</span>.
+                  <span className="font-mono text-text-strong">
+                    {formatCurrency(dashboard?.totalExpectedRevenue ?? 0)}
+                  </span>
+                  . Tỷ lệ đã chốt hiện đạt <span className="font-mono text-accent-mint">{closedPercent}%</span>, trong
+                  khi nhóm cần theo dõi thêm chiếm <span className="font-mono text-accent-amber">{lostPercent}%</span>.
                 </p>
               </div>
 

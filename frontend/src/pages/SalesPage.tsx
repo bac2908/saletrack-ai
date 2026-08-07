@@ -1,7 +1,7 @@
 import { BarChart3, Plus, Search, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 import ActionButtons from '../components/ui/ActionButtons';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -235,8 +235,12 @@ export default function SalesPage() {
                   <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Sale</th>
                   <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Khu vực</th>
                   <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Đại lý</th>
-                  <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Trạng thái</th>
-                  <th className="px-8 py-5 text-right font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Thao tác</th>
+                  <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">
+                    Trạng thái
+                  </th>
+                  <th className="px-8 py-5 text-right font-mono text-sm uppercase tracking-[0.18em] text-text-muted">
+                    Thao tác
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -271,7 +275,10 @@ export default function SalesPage() {
                         .join('');
 
                       return (
-                        <tr className="h-24 border-b border-surface-line transition hover:bg-surface-low/70" key={sale.id}>
+                        <tr
+                          className="h-24 border-b border-surface-line transition hover:bg-surface-low/70"
+                          key={sale.id}
+                        >
                           <td className="px-8 py-6">
                             <div className="flex items-center gap-4">
                               <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-surface-line bg-surface-card-high font-mono text-lg text-text-strong">
@@ -345,7 +352,9 @@ export default function SalesPage() {
           />
           <Select
             label="Trạng thái"
-            onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as SalePayload['status'] }))}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, status: event.target.value as SalePayload['status'] }))
+            }
             options={[
               { label: 'Đang hoạt động', value: 'ACTIVE' },
               { label: 'Tạm ngưng', value: 'INACTIVE' },

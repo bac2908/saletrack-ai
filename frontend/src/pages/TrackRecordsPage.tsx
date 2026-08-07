@@ -1,7 +1,7 @@
 import { Download, Filter, Plus, Search, TrendingUp } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
-import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import ActionButtons from '../components/ui/ActionButtons';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -59,7 +59,9 @@ function StatusBadge({ status }: { status: TrackRecordStatus }) {
           : 'border-accent-ice/30 bg-accent-ice/10 text-accent-ice';
 
   return (
-    <span className={`inline-flex rounded border px-3 py-2 font-mono text-xs font-bold uppercase tracking-normal ${classes}`}>
+    <span
+      className={`inline-flex rounded border px-3 py-2 font-mono text-xs font-bold uppercase tracking-normal ${classes}`}
+    >
       {statusLabels[status]}
     </span>
   );
@@ -114,12 +116,15 @@ export default function TrackRecordsPage() {
     });
   }, []);
 
-  function openCreateTrackRecord(agencyId = agencies[0]?.id ?? 0) {
-    setEditingRecord(null);
-    setForm({ ...initialForm, agencyId });
-    setSubmitError(null);
-    setCreateOpen(true);
-  }
+  const openCreateTrackRecord = useCallback(
+    (agencyId = agencies[0]?.id ?? 0) => {
+      setEditingRecord(null);
+      setForm({ ...initialForm, agencyId });
+      setSubmitError(null);
+      setCreateOpen(true);
+    },
+    [agencies],
+  );
 
   useEffect(() => {
     if (!shouldOpenCreate || agencies.length === 0) {
@@ -128,7 +133,7 @@ export default function TrackRecordsPage() {
 
     const selectedAgency = agencies.find((agency) => agency.id === agencyIdFromUrl);
     openCreateTrackRecord(selectedAgency?.id ?? agencies[0].id);
-  }, [agencies, agencyIdFromUrl, shouldOpenCreate]);
+  }, [agencies, agencyIdFromUrl, openCreateTrackRecord, shouldOpenCreate]);
 
   function openEditTrackRecord(record: TrackRecord) {
     setEditingRecord(record);
@@ -198,7 +203,9 @@ export default function TrackRecordsPage() {
         <section className="mb-14 flex flex-col gap-8 xl:flex-row xl:items-start xl:justify-between">
           <div>
             <h2 className="font-display text-[58px] font-bold leading-none text-text-strong">Theo dõi Track Record</h2>
-            <p className="mt-6 text-[21px] text-text-muted">Theo dõi khách hàng, doanh thu dự kiến và kết quả bán hàng.</p>
+            <p className="mt-6 text-[21px] text-text-muted">
+              Theo dõi khách hàng, doanh thu dự kiến và kết quả bán hàng.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <ThemeToggle />
@@ -282,11 +289,15 @@ export default function TrackRecordsPage() {
               <thead>
                 <tr className="border-b border-surface-line">
                   <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Mã Record</th>
-                  <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Khách hàng / Đại lý</th>
+                  <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">
+                    Khách hàng / Đại lý
+                  </th>
                   <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Giá trị</th>
                   <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Trạng thái</th>
                   <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Sale</th>
-                  <th className="px-6 py-5 text-right font-mono text-sm tracking-[0.06em] text-text-strong">Thao tác</th>
+                  <th className="px-6 py-5 text-right font-mono text-sm tracking-[0.06em] text-text-strong">
+                    Thao tác
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -313,13 +324,20 @@ export default function TrackRecordsPage() {
                 ) : null}
                 {!loading && !error
                   ? trackRecords.map((record) => (
-                      <tr className="h-[76px] border-b border-surface-line transition last:border-b-0 hover:bg-surface-low/70" key={record.id}>
-                        <td className="px-6 py-5 font-mono text-base text-text-muted">TRX-{record.id.toString().padStart(4, '0')}</td>
+                      <tr
+                        className="h-[76px] border-b border-surface-line transition last:border-b-0 hover:bg-surface-low/70"
+                        key={record.id}
+                      >
+                        <td className="px-6 py-5 font-mono text-base text-text-muted">
+                          TRX-{record.id.toString().padStart(4, '0')}
+                        </td>
                         <td className="px-6 py-5">
                           <p className="font-mono text-base text-text-strong">{record.customerName}</p>
                           <p className="mt-1 text-sm text-text-muted">{record.agency?.name ?? 'Chưa rõ đại lý'}</p>
                         </td>
-                        <td className="px-6 py-5 font-mono text-base text-text-strong">{formatCurrency(record.expectedRevenue)}</td>
+                        <td className="px-6 py-5 font-mono text-base text-text-strong">
+                          {formatCurrency(record.expectedRevenue)}
+                        </td>
                         <td className="px-6 py-5">
                           <StatusBadge status={record.status} />
                         </td>
@@ -373,7 +391,9 @@ export default function TrackRecordsPage() {
           />
           <Select
             label="Trạng thái"
-            onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as TrackRecordStatus }))}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, status: event.target.value as TrackRecordStatus }))
+            }
             options={[
               { label: 'Mới', value: 'NEW' },
               { label: 'Đã liên hệ', value: 'CONTACTED' },

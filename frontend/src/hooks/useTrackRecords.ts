@@ -13,6 +13,7 @@ const emptyPagination: PaginationMeta = {
 };
 
 export function useTrackRecords(params: ListParams = {}) {
+  const { limit, page, search } = params;
   const [trackRecords, setTrackRecords] = useState<TrackRecord[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>(emptyPagination);
   const [loading, setLoading] = useState(true);
@@ -22,7 +23,7 @@ export function useTrackRecords(params: ListParams = {}) {
     try {
       setLoading(true);
       setError(null);
-      const result = await trackRecordsService.getAll(params);
+      const result = await trackRecordsService.getAll({ limit, page, search });
       setTrackRecords(result.items);
       setPagination(result.pagination);
     } catch (err) {
@@ -30,7 +31,7 @@ export function useTrackRecords(params: ListParams = {}) {
     } finally {
       setLoading(false);
     }
-  }, [params.limit, params.page, params.search]);
+  }, [limit, page, search]);
 
   useEffect(() => {
     void refetch();

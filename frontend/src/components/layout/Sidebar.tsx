@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router';
 import { CircleHelp, Settings } from 'lucide-react';
 import { MENU_ITEMS } from '../../constants/menu';
 import ThemeToggle from '../ui/ThemeToggle';

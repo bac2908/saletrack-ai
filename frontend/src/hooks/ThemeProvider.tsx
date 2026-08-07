@@ -1,13 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-
-type Theme = 'dark' | 'light';
-
-interface ThemeContextValue {
-  theme: Theme;
-  toggleTheme: () => void;
-}
-
-const ThemeContext = createContext<ThemeContextValue | null>(null);
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ThemeContext, type Theme } from './themeContext';
 
 function isTheme(value: string | null): value is Theme {
   return value === 'light' || value === 'dark';
@@ -54,14 +46,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-}
-
-export function useTheme() {
-  const value = useContext(ThemeContext);
-
-  if (!value) {
-    throw new Error('useTheme must be used within ThemeProvider');
-  }
-
-  return value;
 }

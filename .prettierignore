@@ -1,0 +1,9 @@
+**/coverage
+**/dist
+**/node_modules
+**/*.tsbuildinfo
+backend/prisma/migrations
+frontend/public
+screenshots
+AI_USAGE.md
+package-lock.json

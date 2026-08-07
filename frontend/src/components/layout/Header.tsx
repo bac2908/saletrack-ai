@@ -1,6 +1,6 @@
 import { Bell, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { agenciesService } from '../../services/agenciesService';
 import { salesService } from '../../services/salesService';
 import { trackRecordsService } from '../../services/trackRecordsService';

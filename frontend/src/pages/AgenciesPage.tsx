@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router';
 import ActionButtons from '../components/ui/ActionButtons';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -59,7 +59,9 @@ export default function AgenciesPage() {
 
   const closedCount = dashboard?.trackRecordsByStatus.CLOSED ?? 0;
   const performanceScore =
-    dashboard && dashboard.totalTrackRecords > 0 ? ((closedCount / dashboard.totalTrackRecords) * 100).toFixed(1) : '0.0';
+    dashboard && dashboard.totalTrackRecords > 0
+      ? ((closedCount / dashboard.totalTrackRecords) * 100).toFixed(1)
+      : '0.0';
 
   useEffect(() => {
     setSearch(searchFromUrl);
@@ -196,7 +198,9 @@ export default function AgenciesPage() {
           <Globe2 className="absolute right-8 top-9 h-16 w-16 text-accent-amber opacity-10" />
           <p className="font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Độ phủ Việt Nam</p>
           <div className="mt-7 flex items-baseline gap-4">
-            <span className="font-display text-[56px] font-bold leading-none text-text-strong">{coverageCount || 21}</span>
+            <span className="font-display text-[56px] font-bold leading-none text-text-strong">
+              {coverageCount || 21}
+            </span>
             <span className="font-mono text-sm text-text-muted">khu vực</span>
           </div>
         </div>
@@ -244,9 +248,13 @@ export default function AgenciesPage() {
             <table className="min-w-[780px] w-full border-collapse text-left">
               <thead className="bg-surface-card-high">
                 <tr className="border-b border-surface-line">
-                  <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Tên đại lý</th>
+                  <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">
+                    Tên đại lý
+                  </th>
                   <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Khu vực</th>
-                  <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Sale phụ trách</th>
+                  <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">
+                    Sale phụ trách
+                  </th>
                   <th className="px-8 py-5 font-mono text-sm uppercase tracking-[0.18em] text-text-muted">Track</th>
                   <th className="w-28 px-4 py-5 text-right font-mono text-xs uppercase tracking-[0.12em] text-text-muted">
                     Thao tác
@@ -270,7 +278,10 @@ export default function AgenciesPage() {
                 ) : null}
                 {!loading && !error
                   ? agencies.map((agency, index) => (
-                      <tr className={`h-[120px] border-b border-surface-line ${index % 2 ? 'bg-background/20' : ''}`} key={agency.id}>
+                      <tr
+                        className={`h-[120px] border-b border-surface-line ${index % 2 ? 'bg-background/20' : ''}`}
+                        key={agency.id}
+                      >
                         <td className="px-8 py-6">
                           <div className="flex items-center gap-4">
                             <div className="flex h-10 w-10 items-center justify-center rounded bg-surface-card-high font-mono font-bold text-text-strong">
@@ -301,7 +312,9 @@ export default function AgenciesPage() {
                         </td>
                         <td className="px-8 py-6">
                           <div className="flex flex-col items-start gap-2">
-                            <span className="font-mono text-lg text-text-strong">{agency._count?.trackRecords ?? 0}</span>
+                            <span className="font-mono text-lg text-text-strong">
+                              {agency._count?.trackRecords ?? 0}
+                            </span>
                             <Link
                               className="inline-flex h-8 items-center gap-2 rounded border border-accent-mint px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-accent-mint transition hover:bg-accent-mint hover:text-background"
                               to={`/track-records?create=1&agencyId=${agency.id}`}
@@ -354,13 +367,21 @@ export default function AgenciesPage() {
               <ActivityItem
                 icon={<Check className="h-4 w-4" />}
                 tone="mint"
-                text={<><strong>{agencies[0]?.name ?? 'Đại lý mới'}</strong> đã được cập nhật dữ liệu.</>}
+                text={
+                  <>
+                    <strong>{agencies[0]?.name ?? 'Đại lý mới'}</strong> đã được cập nhật dữ liệu.
+                  </>
+                }
                 time="2 giờ trước - bởi Hệ thống"
               />
               <ActivityItem
                 icon={<TriangleAlert className="h-4 w-4" />}
                 tone="amber"
-                text={<>Cần rà soát các track record trạng thái <strong>Thất bại</strong>.</>}
+                text={
+                  <>
+                    Cần rà soát các track record trạng thái <strong>Thất bại</strong>.
+                  </>
+                }
                 time="5 giờ trước - Tự động"
               />
               <ActivityItem

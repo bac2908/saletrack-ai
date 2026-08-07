@@ -10,7 +10,6 @@ This repository contains a monorepo with a `frontend` (React + Vite) and `backen
 
 Sale → Agency → TrackRecord → Dashboard
 
-
 ## Data Relationships
 
 - One Sale can manage many Agencies.
@@ -22,7 +21,7 @@ Sale → Agency → TrackRecord → Dashboard
 
 ## Tech stack
 
-- Frontend: React, TypeScript, Vite, Tailwind CSS
+- Frontend: React 19, React Router 8, TypeScript, Vite, Tailwind CSS
 - Backend: Node.js, Express, TypeScript
 - Database: SQLite (Prisma ORM)
 
@@ -30,7 +29,7 @@ Sale → Agency → TrackRecord → Dashboard
 
 ## Quickstart (development)
 
-Prerequisites: Node.js (>=18 recommended), npm.
+Prerequisites: Node.js 24 LTS and npm 11. The expected versions are also declared in `.nvmrc` and `package.json`.
 
 1. Install dependencies (root):
 
@@ -58,6 +57,7 @@ npm run dev
 - Backend API base: http://localhost:5000/api
 
 Notes:
+
 - Environment samples: `backend/.env.example`, `frontend/.env.example`.
 
 ---
@@ -86,7 +86,12 @@ Adjust hosting for frontend preview as needed (Vite preview or static server).
 ## Project scripts
 
 - `npm run dev` (root): run frontend & backend concurrently for development.
-- `cd backend && npm run dev`: run TypeScript Express server with `ts-node-dev`.
+- `npm run check` (root): run formatting checks, ESLint, TypeScript checks, and production builds.
+- `npm run typecheck` (root): type-check both workspaces without emitting files.
+- `npm run lint` (root): lint backend and frontend TypeScript sources.
+- `npm run format` (root): format supported project files with Prettier.
+- `npm run build` (root): build both workspaces for production.
+- `cd backend && npm run dev`: run the TypeScript Express server with `tsx watch`.
 - `cd frontend && npm run dev`: run Vite dev server.
 - `cd backend && npm run prisma:seed`: populate demo Vietnamese data.
 
@@ -118,7 +123,7 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 ## Not implemented / Future work
 
 - Authentication / authorization (login, roles)
-- Automated tests & CI workflow (recommended: add ESLint, Vitest/Jest, and a GitHub Actions workflow)
+- Automated tests and a CI workflow
 - Production hardening (process manager, environment-specific DB, secrets management)
 
 ---
@@ -131,11 +136,10 @@ I used a coding assistant to accelerate schema design, generate code snippets (A
 
 ## Contact / notes
 
-If you need me to (A) commit and open a PR with documentation changes, (B) run screenshot capture on this environment (requires running servers + Playwright), or (C) add lint/tests/CI — tell me which and I will proceed.
+If you need me to (A) commit and open a PR with documentation changes, (B) run screenshot capture on this environment (requires running servers + Playwright), or (C) add automated tests and CI — tell me which and I will proceed.
 
 ---
 
 ## Candidate notes for reviewers
 
 This submission implements the requested CRUD and Dashboard flows and includes UI localization and a working quick-search. The candidate should be prepared to explain the requirement analysis, data-model decisions, how AI was used (prompts and scope), bugs encountered and how they were fixed, and proposed improvements if more time is available. Full details and prompt history are recorded in `AI_USAGE.md`.
-

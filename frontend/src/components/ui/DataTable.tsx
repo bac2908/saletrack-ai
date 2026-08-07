@@ -13,7 +13,7 @@ interface DataTableProps<T> {
   rowKey: (row: T) => string;
 }
 
-export default function DataTable<T,>({ columns, data, emptyMessage = 'Chưa có dữ liệu', rowKey }: DataTableProps<T>) {
+export default function DataTable<T>({ columns, data, emptyMessage = 'Chưa có dữ liệu', rowKey }: DataTableProps<T>) {
   return (
     <div className="overflow-hidden rounded-lg border border-surface-line bg-surface-card">
       <div className="overflow-x-auto">

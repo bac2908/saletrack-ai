@@ -13,6 +13,7 @@ const emptyPagination: PaginationMeta = {
 };
 
 export function useSales(params: ListParams = {}) {
+  const { limit, page, search } = params;
   const [sales, setSales] = useState<Sale[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>(emptyPagination);
   const [loading, setLoading] = useState(true);
@@ -22,7 +23,7 @@ export function useSales(params: ListParams = {}) {
     try {
       setLoading(true);
       setError(null);
-      const result = await salesService.getAll(params);
+      const result = await salesService.getAll({ limit, page, search });
       setSales(result.items);
       setPagination(result.pagination);
     } catch (err) {
@@ -30,7 +31,7 @@ export function useSales(params: ListParams = {}) {
     } finally {
       setLoading(false);
     }
-  }, [params.limit, params.page, params.search]);
+  }, [limit, page, search]);
 
   useEffect(() => {
     void refetch();
