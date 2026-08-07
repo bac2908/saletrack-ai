@@ -1,4 +1,4 @@
-import { prisma } from '../config/prisma';
+import { prisma } from '../config/prisma.js';
 
 const trackStatuses = ['NEW', 'CONTACTED', 'POTENTIAL', 'CLOSED', 'LOST'] as const;
 

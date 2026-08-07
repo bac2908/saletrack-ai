@@ -5,13 +5,18 @@ import {
   getTrackRecordById,
   getTrackRecords,
   updateTrackRecord,
-} from '../controllers/trackRecords.controller';
-import { validateRequest } from '../middlewares/validateRequest';
-import { createTrackRecordSchema, idParamSchema, updateTrackRecordSchema } from '../validators/trackRecords.validator';
+} from '../controllers/trackRecords.controller.js';
+import { validateRequest } from '../middlewares/validateRequest.js';
+import {
+  createTrackRecordSchema,
+  idParamSchema,
+  listTrackRecordsSchema,
+  updateTrackRecordSchema,
+} from '../validators/trackRecords.validator.js';
 
 const router = Router();
 
-router.get('/', getTrackRecords);
+router.get('/', validateRequest(listTrackRecordsSchema), getTrackRecords);
 router.post('/', validateRequest(createTrackRecordSchema), createTrackRecord);
 router.get('/:id', validateRequest(idParamSchema), getTrackRecordById);
 router.put('/:id', validateRequest(updateTrackRecordSchema), updateTrackRecord);

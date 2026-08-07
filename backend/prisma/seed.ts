@@ -1,6 +1,10 @@
-import { PrismaClient, type SaleStatus, type TrackStatus } from '@prisma/client';
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient, type SaleStatus, type TrackStatus } from '../src/generated/prisma/client.js';
 
-const prisma = new PrismaClient();
+const connectionString =
+  process.env.DATABASE_URL ?? 'postgresql://saletrack:saletrack@localhost:5432/saletrack?schema=public';
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
 const sales: Array<{
   email: string;
@@ -122,7 +126,7 @@ async function main() {
           name: agency[0],
           address: agency[1],
           area: agency[2],
-          saleId: createdSales[index % createdSales.length].id,
+          saleId: createdSales[index % createdSales.length]!.id,
         },
       }),
     );
@@ -130,8 +134,8 @@ async function main() {
 
   for (const [agencyIndex, agency] of createdAgencies.entries()) {
     const records = Array.from({ length: 5 }, (_, recordIndex) => {
-      const status = statuses[(agencyIndex + recordIndex) % statuses.length];
-      const customer = customers[(agencyIndex * 2 + recordIndex) % customers.length];
+      const status = statuses[(agencyIndex + recordIndex) % statuses.length]!;
+      const customer = customers[(agencyIndex * 2 + recordIndex) % customers.length]!;
 
       return {
         customerName: `${customer} ${String(agencyIndex + 1).padStart(2, '0')}-${recordIndex + 1}`,

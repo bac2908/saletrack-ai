@@ -1,9 +1,13 @@
-import { trackRecordsService } from '../services/trackRecords.service';
-import { asyncHandler } from '../utils/asyncHandler';
-import { sendCreated, sendSuccess } from '../utils/response';
+import { trackRecordsService } from '../services/trackRecords.service.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendCreated, sendSuccess } from '../utils/response.js';
 
-export const getTrackRecords = asyncHandler(async (req, res) => {
-  sendSuccess(res, await trackRecordsService.findAll(req.query), 'Track records retrieved successfully');
+export const getTrackRecords = asyncHandler(async (_req, res) => {
+  sendSuccess(
+    res,
+    await trackRecordsService.findAll(res.locals.validatedQuery),
+    'Track records retrieved successfully',
+  );
 });
 
 export const createTrackRecord = asyncHandler(async (req, res) => {

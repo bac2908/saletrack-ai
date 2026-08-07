@@ -5,13 +5,18 @@ import {
   getAgencies,
   getAgencyById,
   updateAgency,
-} from '../controllers/agencies.controller';
-import { validateRequest } from '../middlewares/validateRequest';
-import { createAgencySchema, idParamSchema, updateAgencySchema } from '../validators/agencies.validator';
+} from '../controllers/agencies.controller.js';
+import { validateRequest } from '../middlewares/validateRequest.js';
+import {
+  createAgencySchema,
+  idParamSchema,
+  listAgenciesSchema,
+  updateAgencySchema,
+} from '../validators/agencies.validator.js';
 
 const router = Router();
 
-router.get('/', getAgencies);
+router.get('/', validateRequest(listAgenciesSchema), getAgencies);
 router.post('/', validateRequest(createAgencySchema), createAgency);
 router.get('/:id', validateRequest(idParamSchema), getAgencyById);
 router.put('/:id', validateRequest(updateAgencySchema), updateAgency);

@@ -1,6 +1,4 @@
-export const SALE_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
-
-export const TRACK_STATUSES = ['NEW', 'CONTACTED', 'POTENTIAL', 'CLOSED', 'LOST'] as const;
+export { SALE_STATUSES, TRACK_STATUSES } from '@saletrack/contracts';
 
 export const AGENCY_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
 

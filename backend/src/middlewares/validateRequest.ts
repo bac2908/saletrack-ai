@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { ZodSchema } from 'zod';
+import { z, type ZodType } from 'zod';
 
-export function validateRequest(schema: ZodSchema) {
+export function validateRequest(schema: ZodType) {
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse({
       body: req.body,
@@ -13,6 +13,7 @@ export function validateRequest(schema: ZodSchema) {
       return res.status(400).json({
         success: false,
         message: 'Validation failed',
+        errors: z.flattenError(result.error).fieldErrors,
       });
     }
 
@@ -28,9 +29,7 @@ export function validateRequest(schema: ZodSchema) {
     if (parsed.params) {
       req.params = parsed.params as typeof req.params;
     }
-    if (parsed.query) {
-      req.query = parsed.query as typeof req.query;
-    }
+    res.locals.validatedQuery = parsed.query;
 
     next();
   };

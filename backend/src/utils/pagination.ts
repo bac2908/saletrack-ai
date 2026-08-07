@@ -1,8 +1,6 @@
-export interface PaginationQuery {
-  limit?: unknown;
-  page?: unknown;
-  search?: unknown;
-}
+import type { ListParams } from '@saletrack/contracts';
+
+export type PaginationQuery = ListParams;
 
 export interface PaginationParams {
   limit: number;

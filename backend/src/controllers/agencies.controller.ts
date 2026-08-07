@@ -1,9 +1,9 @@
-import { agenciesService } from '../services/agencies.service';
-import { asyncHandler } from '../utils/asyncHandler';
-import { sendCreated, sendSuccess } from '../utils/response';
+import { agenciesService } from '../services/agencies.service.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendCreated, sendSuccess } from '../utils/response.js';
 
-export const getAgencies = asyncHandler(async (req, res) => {
-  sendSuccess(res, await agenciesService.findAll(req.query), 'Agencies retrieved successfully');
+export const getAgencies = asyncHandler(async (_req, res) => {
+  sendSuccess(res, await agenciesService.findAll(res.locals.validatedQuery), 'Agencies retrieved successfully');
 });
 
 export const createAgency = asyncHandler(async (req, res) => {

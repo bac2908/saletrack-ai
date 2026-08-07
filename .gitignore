@@ -8,4 +8,6 @@ coverage/
 *.log
 *.tsbuildinfo
 .eslintcache
+.tmp/
 backend/prisma/dev.db
+backend/src/generated/prisma/

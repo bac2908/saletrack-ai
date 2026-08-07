@@ -1,0 +1,165 @@
+import { z } from 'zod';
+
+export const SALE_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
+export const TRACK_STATUSES = ['NEW', 'CONTACTED', 'POTENTIAL', 'CLOSED', 'LOST'] as const;
+
+export const saleStatusSchema = z.enum(SALE_STATUSES);
+export const trackStatusSchema = z.enum(TRACK_STATUSES);
+
+const optionalEmailSchema = z.email().max(254).optional();
+const optionalPhoneSchema = z.string().trim().min(9).max(20).optional();
+
+export const createSaleInputSchema = z.strictObject({
+  email: optionalEmailSchema,
+  name: z.string().trim().min(2).max(100),
+  phone: optionalPhoneSchema,
+  status: saleStatusSchema.default('ACTIVE'),
+});
+
+export const updateSaleInputSchema = createSaleInputSchema
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, { message: 'At least one field is required' });
+
+export const createAgencyInputSchema = z.strictObject({
+  address: z.string().trim().min(5).max(255),
+  area: z.string().trim().min(2).max(100),
+  name: z.string().trim().min(2).max(150),
+  saleId: z.number().int().positive(),
+});
+
+export const updateAgencyInputSchema = createAgencyInputSchema
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, { message: 'At least one field is required' });
+
+export const createTrackRecordInputSchema = z.strictObject({
+  agencyId: z.number().int().positive(),
+  customerName: z.string().trim().min(2).max(150),
+  expectedRevenue: z.number().finite().nonnegative().max(999_999_999_999.99),
+  note: z.string().trim().max(1_000).optional(),
+  status: trackStatusSchema.default('NEW'),
+});
+
+export const updateTrackRecordInputSchema = createTrackRecordInputSchema
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, { message: 'At least one field is required' });
+
+export const idParamsSchema = z.strictObject({
+  id: z.coerce.number().int().positive(),
+});
+
+export const listParamsSchema = z.strictObject({
+  limit: z.coerce.number().int().positive().max(100).default(10),
+  page: z.coerce.number().int().positive().default(1),
+  search: z.string().trim().max(100).default(''),
+});
+
+export type SaleStatus = z.infer<typeof saleStatusSchema>;
+export type TrackRecordStatus = z.infer<typeof trackStatusSchema>;
+export type CreateSaleInput = z.infer<typeof createSaleInputSchema>;
+export type UpdateSaleInput = z.infer<typeof updateSaleInputSchema>;
+export type CreateAgencyInput = z.infer<typeof createAgencyInputSchema>;
+export type UpdateAgencyInput = z.infer<typeof updateAgencyInputSchema>;
+export type CreateTrackRecordInput = z.infer<typeof createTrackRecordInputSchema>;
+export type UpdateTrackRecordInput = z.infer<typeof updateTrackRecordInputSchema>;
+
+export interface ApiResponse<T> {
+  success: true;
+  message: string;
+  data: T;
+}
+
+export interface ApiError {
+  success: false;
+  message: string;
+  errors?: unknown;
+}
+
+export interface ListParams {
+  limit?: number;
+  page?: number;
+  search?: string;
+}
+
+export interface PaginationMeta {
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  limit: number;
+  page: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  pagination: PaginationMeta;
+}
+
+export interface SaleAgencySummary {
+  area: string;
+  id: number;
+  name: string;
+}
+
+export interface Sale {
+  _count?: { agencies: number };
+  agencies?: SaleAgencySummary[];
+  createdAt: string;
+  email?: string | null;
+  id: number;
+  name: string;
+  phone?: string | null;
+  status: SaleStatus;
+  updatedAt: string;
+}
+
+export interface AgencySale {
+  email?: string | null;
+  id: number;
+  name: string;
+  phone?: string | null;
+  status: SaleStatus;
+}
+
+export interface Agency {
+  _count?: { trackRecords: number };
+  address: string;
+  area: string;
+  createdAt: string;
+  id: number;
+  name: string;
+  sale?: AgencySale;
+  saleId: number;
+  updatedAt: string;
+}
+
+export interface TrackRecord {
+  agency?: Agency;
+  agencyId: number;
+  createdAt: string;
+  customerName: string;
+  expectedRevenue: number;
+  id: number;
+  note?: string | null;
+  status: TrackRecordStatus;
+  updatedAt: string;
+}
+
+export type TrackStatus = TrackRecordStatus;
+
+export interface TrackStatusSummary {
+  count: number;
+  status: string;
+}
+
+export interface RevenuePoint {
+  label: string;
+  value: number;
+}
+
+export interface DashboardStats {
+  activeSalesCount: number;
+  totalAgencies: number;
+  totalExpectedRevenue: number;
+  totalTrackRecords: number;
+  trackRecordsByStatus: Record<TrackStatus, number>;
+}

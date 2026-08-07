@@ -1,7 +1,8 @@
-import type { Prisma } from '@prisma/client';
-import { prisma } from '../config/prisma';
-import { badRequest, notFound } from '../utils/errors';
-import { createPaginatedResult, getPaginationParams, type PaginationQuery } from '../utils/pagination';
+import type { CreateAgencyInput, UpdateAgencyInput } from '@saletrack/contracts';
+import type { Prisma } from '../generated/prisma/client.js';
+import { prisma } from '../config/prisma.js';
+import { badRequest, notFound } from '../utils/errors.js';
+import { createPaginatedResult, getPaginationParams, type PaginationQuery } from '../utils/pagination.js';
 
 const agencyInclude = {
   sale: true,
@@ -16,10 +17,10 @@ export const agenciesService = {
     const where: Prisma.AgencyWhereInput = pagination.search
       ? {
           OR: [
-            { name: { contains: pagination.search } },
-            { address: { contains: pagination.search } },
-            { area: { contains: pagination.search } },
-            { sale: { name: { contains: pagination.search } } },
+            { name: { contains: pagination.search, mode: 'insensitive' } },
+            { address: { contains: pagination.search, mode: 'insensitive' } },
+            { area: { contains: pagination.search, mode: 'insensitive' } },
+            { sale: { name: { contains: pagination.search, mode: 'insensitive' } } },
           ],
         }
       : {};
@@ -38,7 +39,7 @@ export const agenciesService = {
     return createPaginatedResult(items, total, pagination);
   },
 
-  async create(data: Prisma.AgencyUncheckedCreateInput) {
+  async create(data: CreateAgencyInput) {
     const sale = await prisma.sale.findUnique({
       where: { id: data.saleId },
     });
@@ -66,7 +67,7 @@ export const agenciesService = {
     return agency;
   },
 
-  async update(id: number, data: Prisma.AgencyUncheckedUpdateInput) {
+  async update(id: number, data: UpdateAgencyInput) {
     await this.findById(id);
 
     if (data.saleId !== undefined) {
@@ -90,14 +91,8 @@ export const agenciesService = {
   async remove(id: number) {
     await this.findById(id);
 
-    return prisma.$transaction(async (tx) => {
-      await tx.trackRecord.deleteMany({
-        where: { agencyId: id },
-      });
-
-      return tx.agency.delete({
-        where: { id },
-      });
+    return prisma.agency.delete({
+      where: { id },
     });
   },
 };

@@ -1,6 +1,6 @@
 # Database Design
 
-SaleTrack AI uses SQLite with Prisma ORM.
+SaleTrack AI uses PostgreSQL with Prisma ORM 7 and the `pg` driver adapter.
 
 ## Main Models
 
@@ -8,11 +8,17 @@ SaleTrack AI uses SQLite with Prisma ORM.
 - `Agency`: agency information linked to one sale.
 - `TrackRecord`: customer tracking records linked to one agency.
 
+`expectedRevenue` uses `Decimal(15,2)` in PostgreSQL instead of a floating-point column. The API serializes the value as a JavaScript number for the current VND reporting range.
+
 ## Relations
 
 - One `Sale` has many `Agency` records.
 - One `Agency` belongs to one `Sale`.
 - One `Agency` has many `TrackRecord` records.
 - One `TrackRecord` belongs to one `Agency`.
+
+Deleting a `Sale` cascades to its agencies and track records. Deleting an `Agency` cascades to its track records. These rules are enforced by PostgreSQL foreign keys rather than application-side delete loops.
+
+Indexes cover sale status, agency area/owner, and track-record agency/status/creation time. Sale email and phone are unique when present.
 
 See `backend/prisma/schema.prisma` for the source of truth.

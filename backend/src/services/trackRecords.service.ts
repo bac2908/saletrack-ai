@@ -1,7 +1,8 @@
-import type { Prisma } from '@prisma/client';
-import { prisma } from '../config/prisma';
-import { badRequest, notFound } from '../utils/errors';
-import { createPaginatedResult, getPaginationParams, type PaginationQuery } from '../utils/pagination';
+import type { CreateTrackRecordInput, UpdateTrackRecordInput } from '@saletrack/contracts';
+import type { Prisma } from '../generated/prisma/client.js';
+import { prisma } from '../config/prisma.js';
+import { badRequest, notFound } from '../utils/errors.js';
+import { createPaginatedResult, getPaginationParams, type PaginationQuery } from '../utils/pagination.js';
 
 const trackRecordInclude = {
   agency: {
@@ -9,16 +10,23 @@ const trackRecordInclude = {
   },
 } satisfies Prisma.TrackRecordInclude;
 
+function toTrackRecordResponse<T extends { expectedRevenue: Prisma.Decimal }>(record: T) {
+  return {
+    ...record,
+    expectedRevenue: record.expectedRevenue.toNumber(),
+  };
+}
+
 export const trackRecordsService = {
   async findAll(query: PaginationQuery = {}) {
     const pagination = getPaginationParams(query);
     const where: Prisma.TrackRecordWhereInput = pagination.search
       ? {
           OR: [
-            { customerName: { contains: pagination.search } },
-            { note: { contains: pagination.search } },
-            { agency: { name: { contains: pagination.search } } },
-            { agency: { sale: { name: { contains: pagination.search } } } },
+            { customerName: { contains: pagination.search, mode: 'insensitive' } },
+            { note: { contains: pagination.search, mode: 'insensitive' } },
+            { agency: { name: { contains: pagination.search, mode: 'insensitive' } } },
+            { agency: { sale: { name: { contains: pagination.search, mode: 'insensitive' } } } },
           ],
         }
       : {};
@@ -34,10 +42,10 @@ export const trackRecordsService = {
       prisma.trackRecord.count({ where }),
     ]);
 
-    return createPaginatedResult(items, total, pagination);
+    return createPaginatedResult(items.map(toTrackRecordResponse), total, pagination);
   },
 
-  async create(data: Prisma.TrackRecordUncheckedCreateInput) {
+  async create(data: CreateTrackRecordInput) {
     const agency = await prisma.agency.findUnique({
       where: { id: data.agencyId },
     });
@@ -46,10 +54,12 @@ export const trackRecordsService = {
       throw badRequest('agencyId does not exist');
     }
 
-    return prisma.trackRecord.create({
+    const record = await prisma.trackRecord.create({
       data,
       include: trackRecordInclude,
     });
+
+    return toTrackRecordResponse(record);
   },
 
   async findById(id: number) {
@@ -62,10 +72,10 @@ export const trackRecordsService = {
       throw notFound('Track record not found');
     }
 
-    return trackRecord;
+    return toTrackRecordResponse(trackRecord);
   },
 
-  async update(id: number, data: Prisma.TrackRecordUncheckedUpdateInput) {
+  async update(id: number, data: UpdateTrackRecordInput) {
     await this.findById(id);
 
     if (data.agencyId !== undefined) {
@@ -79,18 +89,22 @@ export const trackRecordsService = {
       }
     }
 
-    return prisma.trackRecord.update({
+    const record = await prisma.trackRecord.update({
       data,
       include: trackRecordInclude,
       where: { id },
     });
+
+    return toTrackRecordResponse(record);
   },
 
   async remove(id: number) {
     await this.findById(id);
 
-    return prisma.trackRecord.delete({
+    const record = await prisma.trackRecord.delete({
       where: { id },
     });
+
+    return toTrackRecordResponse(record);
   },
 };

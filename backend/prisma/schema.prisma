@@ -1,10 +1,10 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider = "postgresql"
 }
 
 model Agency {
@@ -13,33 +13,42 @@ model Agency {
   address      String
   area         String
   saleId       Int
-  sale         Sale          @relation(fields: [saleId], references: [id])
+  sale         Sale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
   trackRecords TrackRecord[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
+
+  @@index([area])
+  @@index([saleId])
 }
 
 model Sale {
   id        Int        @id @default(autoincrement())
   name      String
-  phone     String?
-  email     String?
+  phone     String?    @unique
+  email     String?    @unique
   status    SaleStatus @default(ACTIVE)
   agencies  Agency[]
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
+
+  @@index([status])
 }
 
 model TrackRecord {
   id              Int         @id @default(autoincrement())
   customerName    String
-  expectedRevenue Float
+  expectedRevenue Decimal     @db.Decimal(15, 2)
   status          TrackStatus @default(NEW)
   note            String?
   agencyId        Int
-  agency          Agency      @relation(fields: [agencyId], references: [id])
+  agency          Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
+
+  @@index([agencyId])
+  @@index([createdAt])
+  @@index([status])
 }
 
 enum SaleStatus {

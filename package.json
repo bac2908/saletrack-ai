@@ -8,19 +8,22 @@
     "npm": ">=11.0.0"
   },
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspace @saletrack/contracts && npm run build --workspace backend && npm run build --workspace frontend",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run build",
     "dev": "concurrently \"npm run dev --workspace frontend\" \"npm run dev --workspace backend\"",
+    "predev": "npm run build --workspace @saletrack/contracts",
     "dev:frontend": "npm run dev --workspace frontend",
     "dev:backend": "npm run dev --workspace backend",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "install:all": "npm install",
-    "lint": "eslint \"backend/**/*.ts\" \"frontend/**/*.{ts,tsx}\"",
+    "lint": "eslint \"backend/**/*.ts\" \"frontend/**/*.{ts,tsx}\" \"packages/**/*.ts\"",
     "lint:fix": "npm run lint -- --fix",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "postinstall": "npm run build --workspace @saletrack/contracts",
+    "typecheck": "npm run typecheck --workspace @saletrack/contracts && npm run typecheck --workspace frontend && npm run typecheck --workspace backend"
   },
   "workspaces": [
+    "packages/contracts",
     "frontend",
     "backend"
   ],

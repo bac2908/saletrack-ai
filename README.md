@@ -4,7 +4,7 @@ SaleTrack AI is a demo sales-management application implementing the flow:
 
 Sale → Agency → TrackRecord → Dashboard
 
-This repository contains a monorepo with a `frontend` (React + Vite) and `backend` (Node.js + Express + TypeScript) connected by a Prisma + SQLite database.
+This repository contains a TypeScript monorepo with a React frontend, an Express API, shared Zod contracts, and a PostgreSQL database accessed through Prisma ORM.
 
 ## Core Workflow
 
@@ -22,14 +22,15 @@ Sale → Agency → TrackRecord → Dashboard
 ## Tech stack
 
 - Frontend: React 19, React Router 8, TypeScript, Vite, Tailwind CSS
-- Backend: Node.js, Express, TypeScript
-- Database: SQLite (Prisma ORM)
+- Backend: Node.js 24, Express 5, TypeScript, Zod 4
+- Contracts: shared Zod schemas and API types in `packages/contracts`
+- Database: PostgreSQL 18, Prisma ORM 7, `pg` driver adapter
 
 ---
 
 ## Quickstart (development)
 
-Prerequisites: Node.js 24 LTS and npm 11. The expected versions are also declared in `.nvmrc` and `package.json`.
+Prerequisites: Node.js 24 LTS, npm 11, and PostgreSQL. Docker Compose is the quickest local database option. The expected Node versions are declared in `.nvmrc` and `package.json`.
 
 1. Install dependencies (root):
 
@@ -37,17 +38,23 @@ Prerequisites: Node.js 24 LTS and npm 11. The expected versions are also declare
 npm install
 ```
 
-2. Prepare the backend database and seed demo data:
+2. Create the backend environment file:
 
 ```bash
-cd backend
-npx prisma generate
-npx prisma migrate dev --name init
-npm run prisma:seed
-cd ..
+cp backend/.env.example backend/.env
 ```
 
-3. Run both frontend and backend in development (from repo root):
+On PowerShell, use `Copy-Item backend/.env.example backend/.env` instead.
+
+3. Start PostgreSQL, apply the committed migrations, and seed demo data:
+
+```bash
+docker compose up -d postgres
+npm run prisma:deploy --workspace backend
+npm run prisma:seed --workspace backend
+```
+
+4. Run both frontend and backend in development:
 
 ```bash
 npm run dev
@@ -56,27 +63,23 @@ npm run dev
 - Frontend: http://127.0.0.1:5173
 - Backend API base: http://localhost:5000/api
 
-Notes:
-
-- Environment samples: `backend/.env.example`, `frontend/.env.example`.
+The PostgreSQL Compose volume is persistent, so subsequent development sessions only require `docker compose up -d postgres` and `npm run dev`.
 
 ---
 
 ## Build & Production (basic)
 
-1. Build frontend:
+Build all workspaces in dependency order:
 
 ```bash
-cd frontend
 npm run build
 ```
 
-2. Build backend and run:
+Run the compiled API after setting production environment variables and applying migrations:
 
 ```bash
-cd backend
-npm run build
-npm start
+npm run prisma:deploy --workspace backend
+npm start --workspace backend
 ```
 
 Adjust hosting for frontend preview as needed (Vite preview or static server).
@@ -91,6 +94,7 @@ Adjust hosting for frontend preview as needed (Vite preview or static server).
 - `npm run lint` (root): lint backend and frontend TypeScript sources.
 - `npm run format` (root): format supported project files with Prettier.
 - `npm run build` (root): build both workspaces for production.
+- `npm run prisma:deploy --workspace backend`: apply committed PostgreSQL migrations.
 - `cd backend && npm run dev`: run the TypeScript Express server with `tsx watch`.
 - `cd frontend && npm run dev`: run Vite dev server.
 - `cd backend && npm run prisma:seed`: populate demo Vietnamese data.
@@ -114,7 +118,9 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 
 - Data models: `Sale`, `Agency`, `TrackRecord` (Prisma schema).
 - Seed: Vietnamese demo data (Sales, Agencies, TrackRecords) for pagination and dashboard metrics.
-- Backend: REST API with list/search/pagination endpoints and CRUD for all entities; centralized error handling and basic validation.
+- Backend: Express 5 REST API with CRUD, case-insensitive search, validated pagination, centralized errors, CORS allowlist, and graceful shutdown.
+- Database: PostgreSQL schema with decimal money values, indexes, foreign-key cascades, Prisma migrations, and reproducible seed data.
+- Contracts: shared Zod request schemas and response types consumed by both frontend and backend.
 - Frontend: React pages for Dashboard, Sales, Agencies, Track Records; components, hooks, and services connecting to the API.
 - UX: Vietnamese localization of user-facing text (keeping technical terms where appropriate) and a working "Tìm nhanh" (Dashboard quick-search) that queries the API and deep-links to list pages with `?search=`.
 
@@ -124,7 +130,7 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 
 - Authentication / authorization (login, roles)
 - Automated tests and a CI workflow
-- Production hardening (process manager, environment-specific DB, secrets management)
+- Production observability, secrets management, and deployment automation
 
 ---
 

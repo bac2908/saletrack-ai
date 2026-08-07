@@ -1,9 +1,9 @@
-import { asyncHandler } from '../utils/asyncHandler';
-import { sendCreated, sendSuccess } from '../utils/response';
-import { salesService } from '../services/sales.service';
+import { salesService } from '../services/sales.service.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendCreated, sendSuccess } from '../utils/response.js';
 
-export const getSales = asyncHandler(async (req, res) => {
-  sendSuccess(res, await salesService.findAll(req.query), 'Sales retrieved successfully');
+export const getSales = asyncHandler(async (_req, res) => {
+  sendSuccess(res, await salesService.findAll(res.locals.validatedQuery), 'Sales retrieved successfully');
 });
 
 export const createSale = asyncHandler(async (req, res) => {

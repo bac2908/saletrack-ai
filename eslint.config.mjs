@@ -6,7 +6,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/coverage/**', '**/dist/**', '**/node_modules/**', '**/*.tsbuildinfo', 'backend/prisma/migrations/**'],
+    ignores: [
+      '**/coverage/**',
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/*.tsbuildinfo',
+      'backend/prisma/migrations/**',
+      'backend/src/generated/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

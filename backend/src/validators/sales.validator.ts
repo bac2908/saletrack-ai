@@ -1,32 +1,13 @@
+import { createSaleInputSchema, idParamsSchema, listParamsSchema, updateSaleInputSchema } from '@saletrack/contracts';
 import { z } from 'zod';
 
-const saleStatusSchema = z.enum(['ACTIVE', 'INACTIVE']);
+export const idParamSchema = z.object({ params: idParamsSchema });
 
-export const idParamSchema = z.object({
-  params: z.object({
-    id: z.coerce.number().int().positive(),
-  }),
-});
+export const listSalesSchema = z.object({ query: listParamsSchema });
 
-export const createSaleSchema = z.object({
-  body: z.object({
-    name: z.string().trim().min(1),
-    phone: z.string().trim().optional(),
-    email: z.string().trim().email().optional(),
-    status: saleStatusSchema.optional(),
-  }),
-});
+export const createSaleSchema = z.object({ body: createSaleInputSchema });
 
 export const updateSaleSchema = z.object({
-  body: z
-    .object({
-      name: z.string().trim().min(1).optional(),
-      phone: z.string().trim().optional(),
-      email: z.string().trim().email().optional(),
-      status: saleStatusSchema.optional(),
-    })
-    .refine((value) => Object.keys(value).length > 0, {
-      message: 'At least one field is required',
-    }),
-  params: idParamSchema.shape.params,
+  body: updateSaleInputSchema,
+  params: idParamsSchema,
 });
