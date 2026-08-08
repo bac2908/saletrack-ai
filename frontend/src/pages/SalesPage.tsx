@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import ActionButtons from '../components/ui/ActionButtons';
+import AccountMenu from '../components/auth/AccountMenu';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Input from '../components/ui/Input';
@@ -11,6 +12,7 @@ import PaginationControls from '../components/ui/PaginationControls';
 import Select from '../components/ui/Select';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import { useDashboard } from '../hooks/useDashboard';
+import { useAuth } from '../hooks/useAuth';
 import { useSales } from '../hooks/useSales';
 import { salesService, type SalePayload } from '../services/salesService';
 import type { Sale } from '../types/sale';
@@ -83,7 +85,9 @@ export default function SalesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { dashboard, refetch: refetchDashboard } = useDashboard();
+  const { can } = useAuth();
   const { error, loading, pagination, refetch, sales } = useSales({ limit: pageSize, page, search });
+  const canManageSales = can('ADMIN');
 
   const closedCount = dashboard?.trackRecordsByStatus.CLOSED ?? 0;
   const totalTrackRecords = dashboard?.totalTrackRecords ?? 0;
@@ -170,14 +174,17 @@ export default function SalesPage() {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <ThemeToggle />
-            <button
-              className="inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded border border-accent-mint bg-surface px-8 font-mono text-sm uppercase tracking-[0.18em] text-text-strong transition hover:bg-accent-mint hover:text-background"
-              onClick={openCreateSale}
-              type="button"
-            >
-              <Plus className="h-5 w-5" />
-              Tạo Sale
-            </button>
+            <AccountMenu compact />
+            {canManageSales ? (
+              <button
+                className="inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded border border-accent-mint bg-surface px-8 font-mono text-sm uppercase tracking-[0.18em] text-text-strong transition hover:bg-accent-mint hover:text-background"
+                onClick={openCreateSale}
+                type="button"
+              >
+                <Plus className="h-5 w-5" />
+                Tạo Sale
+              </button>
+            ) : null}
           </div>
         </section>
 
@@ -302,12 +309,18 @@ export default function SalesPage() {
                             <StatusBadge status={sale.status} />
                           </td>
                           <td className="px-8 py-6 text-right">
-                            <ActionButtons
-                              deleteLabel={`Xóa ${sale.name}`}
-                              editLabel={`Chỉnh sửa ${sale.name}`}
-                              onDelete={() => setDeletingSale(sale)}
-                              onEdit={() => openEditSale(sale)}
-                            />
+                            {canManageSales ? (
+                              <ActionButtons
+                                deleteLabel={`Xóa ${sale.name}`}
+                                editLabel={`Chỉnh sửa ${sale.name}`}
+                                onDelete={() => setDeletingSale(sale)}
+                                onEdit={() => openEditSale(sale)}
+                              />
+                            ) : (
+                              <span className="font-mono text-xs uppercase tracking-[0.12em] text-text-muted">
+                                Chỉ xem
+                              </span>
+                            )}
                           </td>
                         </tr>
                       );

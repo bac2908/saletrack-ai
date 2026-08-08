@@ -6,6 +6,7 @@ import {
   getAgencyById,
   updateAgency,
 } from '../controllers/agencies.controller.js';
+import { requireRole } from '../middlewares/auth.js';
 import { validateRequest } from '../middlewares/validateRequest.js';
 import {
   createAgencySchema,
@@ -17,9 +18,9 @@ import {
 const router = Router();
 
 router.get('/', validateRequest(listAgenciesSchema), getAgencies);
-router.post('/', validateRequest(createAgencySchema), createAgency);
+router.post('/', requireRole('ADMIN', 'MANAGER'), validateRequest(createAgencySchema), createAgency);
 router.get('/:id', validateRequest(idParamSchema), getAgencyById);
-router.put('/:id', validateRequest(updateAgencySchema), updateAgency);
-router.delete('/:id', validateRequest(idParamSchema), deleteAgency);
+router.put('/:id', requireRole('ADMIN', 'MANAGER'), validateRequest(updateAgencySchema), updateAgency);
+router.delete('/:id', requireRole('ADMIN', 'MANAGER'), validateRequest(idParamSchema), deleteAgency);
 
 export default router;

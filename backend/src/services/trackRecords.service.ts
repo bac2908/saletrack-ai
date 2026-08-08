@@ -1,6 +1,8 @@
 import type { CreateTrackRecordInput, UpdateTrackRecordInput } from '@saletrack/contracts';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../config/prisma.js';
+import type { AuthContext } from '../types/auth.js';
+import { isSalesUser } from '../types/auth.js';
 import { badRequest, notFound } from '../utils/errors.js';
 import { createPaginatedResult, getPaginationParams, type PaginationQuery } from '../utils/pagination.js';
 
@@ -18,9 +20,9 @@ function toTrackRecordResponse<T extends { expectedRevenue: Prisma.Decimal }>(re
 }
 
 export const trackRecordsService = {
-  async findAll(query: PaginationQuery = {}) {
+  async findAll(query: PaginationQuery = {}, auth: AuthContext) {
     const pagination = getPaginationParams(query);
-    const where: Prisma.TrackRecordWhereInput = pagination.search
+    const searchWhere: Prisma.TrackRecordWhereInput = pagination.search
       ? {
           OR: [
             { customerName: { contains: pagination.search, mode: 'insensitive' } },
@@ -30,6 +32,9 @@ export const trackRecordsService = {
           ],
         }
       : {};
+    const where: Prisma.TrackRecordWhereInput = {
+      AND: [isSalesUser(auth) ? { agency: { saleId: auth.saleId ?? -1 } } : {}, searchWhere],
+    };
 
     const [items, total] = await prisma.$transaction([
       prisma.trackRecord.findMany({
@@ -45,9 +50,11 @@ export const trackRecordsService = {
     return createPaginatedResult(items.map(toTrackRecordResponse), total, pagination);
   },
 
-  async create(data: CreateTrackRecordInput) {
-    const agency = await prisma.agency.findUnique({
-      where: { id: data.agencyId },
+  async create(data: CreateTrackRecordInput, auth: AuthContext) {
+    const agency = await prisma.agency.findFirst({
+      where: {
+        AND: [{ id: data.agencyId }, isSalesUser(auth) ? { saleId: auth.saleId ?? -1 } : {}],
+      },
     });
 
     if (!agency) {
@@ -62,10 +69,12 @@ export const trackRecordsService = {
     return toTrackRecordResponse(record);
   },
 
-  async findById(id: number) {
-    const trackRecord = await prisma.trackRecord.findUnique({
+  async findById(id: number, auth: AuthContext) {
+    const trackRecord = await prisma.trackRecord.findFirst({
       include: trackRecordInclude,
-      where: { id },
+      where: {
+        AND: [{ id }, isSalesUser(auth) ? { agency: { saleId: auth.saleId ?? -1 } } : {}],
+      },
     });
 
     if (!trackRecord) {
@@ -75,13 +84,15 @@ export const trackRecordsService = {
     return toTrackRecordResponse(trackRecord);
   },
 
-  async update(id: number, data: UpdateTrackRecordInput) {
-    await this.findById(id);
+  async update(id: number, data: UpdateTrackRecordInput, auth: AuthContext) {
+    await this.findById(id, auth);
 
     if (data.agencyId !== undefined) {
       const agencyId = Number(data.agencyId);
-      const agency = await prisma.agency.findUnique({
-        where: { id: agencyId },
+      const agency = await prisma.agency.findFirst({
+        where: {
+          AND: [{ id: agencyId }, isSalesUser(auth) ? { saleId: auth.saleId ?? -1 } : {}],
+        },
       });
 
       if (!agency) {
@@ -98,8 +109,8 @@ export const trackRecordsService = {
     return toTrackRecordResponse(record);
   },
 
-  async remove(id: number) {
-    await this.findById(id);
+  async remove(id: number, auth: AuthContext) {
+    await this.findById(id, auth);
 
     const record = await prisma.trackRecord.delete({
       where: { id },

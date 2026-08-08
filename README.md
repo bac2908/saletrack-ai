@@ -16,6 +16,8 @@ Sale → Agency → TrackRecord → Dashboard
 - One Agency can have many Track Records.
 - Agency is linked to Sale by saleId.
 - TrackRecord is linked to Agency by agencyId.
+- A User can optionally be linked to one Sale profile for ownership-based data access.
+- Authentication sessions are stored server-side and expire automatically.
 
 ---
 
@@ -23,6 +25,7 @@ Sale → Agency → TrackRecord → Dashboard
 
 - Frontend: React 19, React Router 8, TypeScript, Vite, Tailwind CSS
 - Backend: Node.js 24, Express 5, TypeScript, Zod 4
+- Security: database-backed sessions, `HttpOnly` cookies, scrypt password hashing, RBAC, Helmet, and login rate limiting
 - Contracts: shared Zod schemas and API types in `packages/contracts`
 - Database: PostgreSQL 18, Prisma ORM 7, `pg` driver adapter
 
@@ -64,6 +67,18 @@ npm run dev
 - Backend API base: http://localhost:5000/api
 
 The PostgreSQL Compose volume is persistent, so subsequent development sessions only require `docker compose up -d postgres` and `npm run dev`.
+
+### Demo accounts
+
+All seeded accounts use password `Demo@12345`:
+
+| Role    | Email                  | Access                                            |
+| ------- | ---------------------- | ------------------------------------------------- |
+| Admin   | `admin@saletrack.ai`   | Full access, including Sale management            |
+| Manager | `manager@saletrack.ai` | Read all data; manage agencies and track records  |
+| Sales   | `sales@saletrack.ai`   | Read assigned Sale data; manage its track records |
+
+The demo password is seed data only and must be replaced before a real deployment.
 
 ---
 
@@ -119,6 +134,8 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 - Data models: `Sale`, `Agency`, `TrackRecord` (Prisma schema).
 - Seed: Vietnamese demo data (Sales, Agencies, TrackRecords) for pagination and dashboard metrics.
 - Backend: Express 5 REST API with CRUD, case-insensitive search, validated pagination, centralized errors, CORS allowlist, and graceful shutdown.
+- Authentication: database-backed sessions with hashed tokens, secure cookie attributes, scrypt password hashing, login throttling, and logout invalidation.
+- Authorization: server-side `ADMIN` / `MANAGER` / `SALES` policies plus ownership filtering that prevents a Sales account from accessing another Sale's resources.
 - Database: PostgreSQL schema with decimal money values, indexes, foreign-key cascades, Prisma migrations, and reproducible seed data.
 - Contracts: shared Zod request schemas and response types consumed by both frontend and backend.
 - Frontend: React pages for Dashboard, Sales, Agencies, Track Records; components, hooks, and services connecting to the API.
@@ -128,8 +145,8 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 
 ## Not implemented / Future work
 
-- Authentication / authorization (login, roles)
 - Automated tests and a CI workflow
+- Advanced sales pipeline, CSV export, and AI-assisted opportunity insights
 - Production observability, secrets management, and deployment automation
 
 ---

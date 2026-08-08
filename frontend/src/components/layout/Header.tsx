@@ -5,6 +5,7 @@ import { agenciesService } from '../../services/agenciesService';
 import { salesService } from '../../services/salesService';
 import { trackRecordsService } from '../../services/trackRecordsService';
 import { formatCurrency } from '../../utils/formatCurrency';
+import AccountMenu from '../auth/AccountMenu';
 import ThemeToggle from '../ui/ThemeToggle';
 
 interface QuickSearchItem {
@@ -190,9 +191,7 @@ export default function Header() {
           <Bell className="h-6 w-6" />
           <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-accent-mint" />
         </button>
-        <div className="hidden h-10 w-10 items-center justify-center rounded border border-surface-line bg-surface-card-high font-mono text-xs text-text-strong sm:flex">
-          GS
-        </div>
+        <AccountMenu compact />
       </div>
     </header>
   );

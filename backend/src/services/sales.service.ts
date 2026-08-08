@@ -1,6 +1,8 @@
 import type { CreateSaleInput, UpdateSaleInput } from '@saletrack/contracts';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../config/prisma.js';
+import type { AuthContext } from '../types/auth.js';
+import { isSalesUser } from '../types/auth.js';
 import { notFound } from '../utils/errors.js';
 import { createPaginatedResult, getPaginationParams, type PaginationQuery } from '../utils/pagination.js';
 
@@ -12,9 +14,9 @@ const saleInclude = {
 } satisfies Prisma.SaleInclude;
 
 export const salesService = {
-  async findAll(query: PaginationQuery = {}) {
+  async findAll(query: PaginationQuery = {}, auth: AuthContext) {
     const pagination = getPaginationParams(query);
-    const where: Prisma.SaleWhereInput = pagination.search
+    const searchWhere: Prisma.SaleWhereInput = pagination.search
       ? {
           OR: [
             { name: { contains: pagination.search, mode: 'insensitive' } },
@@ -23,6 +25,9 @@ export const salesService = {
           ],
         }
       : {};
+    const where: Prisma.SaleWhereInput = {
+      AND: [isSalesUser(auth) ? { id: auth.saleId ?? -1 } : {}, searchWhere],
+    };
 
     const [items, total] = await prisma.$transaction([
       prisma.sale.findMany({
@@ -44,10 +49,12 @@ export const salesService = {
       include: saleInclude,
     }),
 
-  async findById(id: number) {
-    const sale = await prisma.sale.findUnique({
+  async findById(id: number, auth: AuthContext) {
+    const sale = await prisma.sale.findFirst({
       include: saleInclude,
-      where: { id },
+      where: {
+        AND: [{ id }, isSalesUser(auth) ? { id: auth.saleId ?? -1 } : {}],
+      },
     });
 
     if (!sale) {
@@ -58,7 +65,10 @@ export const salesService = {
   },
 
   async update(id: number, data: UpdateSaleInput) {
-    await this.findById(id);
+    const sale = await prisma.sale.findUnique({ where: { id } });
+    if (!sale) {
+      throw notFound('Sale not found');
+    }
 
     return prisma.sale.update({
       data,
@@ -68,7 +78,10 @@ export const salesService = {
   },
 
   async remove(id: number) {
-    await this.findById(id);
+    const sale = await prisma.sale.findUnique({ where: { id } });
+    if (!sale) {
+      throw notFound('Sale not found');
+    }
 
     return prisma.sale.delete({
       where: { id },

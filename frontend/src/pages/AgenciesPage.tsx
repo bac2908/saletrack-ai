@@ -7,6 +7,7 @@ import {
   Globe2,
   Plus,
   Search,
+  ShieldCheck,
   SortAsc,
   TrendingUp,
   TriangleAlert,
@@ -17,6 +18,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import ActionButtons from '../components/ui/ActionButtons';
+import AccountMenu from '../components/auth/AccountMenu';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Input from '../components/ui/Input';
@@ -25,6 +27,7 @@ import PaginationControls from '../components/ui/PaginationControls';
 import Select from '../components/ui/Select';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import { useAgencies } from '../hooks/useAgencies';
+import { useAuth } from '../hooks/useAuth';
 import { useDashboard } from '../hooks/useDashboard';
 import { agenciesService, type AgencyPayload } from '../services/agenciesService';
 import { salesService } from '../services/salesService';
@@ -55,7 +58,9 @@ export default function AgenciesPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { dashboard, refetch: refetchDashboard } = useDashboard();
+  const { can } = useAuth();
   const { agencies, error, loading, pagination, refetch } = useAgencies({ limit: pageSize, page, search });
+  const canManageAgencies = can('ADMIN', 'MANAGER');
 
   const closedCount = dashboard?.trackRecordsByStatus.CLOSED ?? 0;
   const performanceScore =
@@ -177,9 +182,7 @@ export default function AgenciesPage() {
             <Bell className="h-6 w-6" />
             <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-accent-mint" />
           </button>
-          <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-surface-line bg-surface-card-high font-mono text-xs text-text-strong">
-            GS
-          </div>
+          <AccountMenu compact />
         </div>
       </section>
 
@@ -212,16 +215,23 @@ export default function AgenciesPage() {
             <span className="font-mono text-sm text-text-muted">%</span>
           </div>
         </div>
-        <button
-          className="flex h-[170px] flex-col items-center justify-center rounded-lg border border-surface-line bg-surface-card p-8 transition hover:border-accent-mint"
-          onClick={openCreateAgency}
-          type="button"
-        >
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-card-high text-text-strong">
-            <Plus className="h-8 w-8" />
-          </span>
-          <span className="mt-5 font-mono text-sm uppercase tracking-[0.18em] text-text-strong">Thêm đại lý mới</span>
-        </button>
+        {canManageAgencies ? (
+          <button
+            className="flex h-[170px] flex-col items-center justify-center rounded-lg border border-surface-line bg-surface-card p-8 transition hover:border-accent-mint"
+            onClick={openCreateAgency}
+            type="button"
+          >
+            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-card-high text-text-strong">
+              <Plus className="h-8 w-8" />
+            </span>
+            <span className="mt-5 font-mono text-sm uppercase tracking-[0.18em] text-text-strong">Thêm đại lý mới</span>
+          </button>
+        ) : (
+          <div className="flex h-[170px] flex-col items-center justify-center rounded-lg border border-surface-line bg-surface-card p-8 text-center">
+            <ShieldCheck className="h-8 w-8 text-accent-mint" />
+            <span className="mt-4 font-mono text-sm uppercase tracking-[0.16em] text-text-muted">Phạm vi của tôi</span>
+          </div>
+        )}
       </section>
 
       <section className="grid gap-8 xl:grid-cols-12">
@@ -325,12 +335,18 @@ export default function AgenciesPage() {
                           </div>
                         </td>
                         <td className="px-4 py-6 text-right">
-                          <ActionButtons
-                            deleteLabel={`Xóa ${agency.name}`}
-                            editLabel={`Chỉnh sửa ${agency.name}`}
-                            onDelete={() => setDeletingAgency(agency)}
-                            onEdit={() => openEditAgency(agency)}
-                          />
+                          {canManageAgencies ? (
+                            <ActionButtons
+                              deleteLabel={`Xóa ${agency.name}`}
+                              editLabel={`Chỉnh sửa ${agency.name}`}
+                              onDelete={() => setDeletingAgency(agency)}
+                              onEdit={() => openEditAgency(agency)}
+                            />
+                          ) : (
+                            <span className="font-mono text-xs uppercase tracking-[0.12em] text-text-muted">
+                              Chỉ xem
+                            </span>
+                          )}
                         </td>
                       </tr>
                     ))

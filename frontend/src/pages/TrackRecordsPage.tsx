@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import ActionButtons from '../components/ui/ActionButtons';
+import AccountMenu from '../components/auth/AccountMenu';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Input from '../components/ui/Input';
@@ -209,6 +210,7 @@ export default function TrackRecordsPage() {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <ThemeToggle />
+            <AccountMenu compact />
             <button
               className="inline-flex h-12 items-center gap-3 rounded border border-surface-line bg-surface px-6 font-mono text-sm uppercase tracking-[0.16em] text-text-strong transition hover:border-accent-mint"
               type="button"

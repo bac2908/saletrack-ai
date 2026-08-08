@@ -2,9 +2,19 @@ import { z } from 'zod';
 
 export const SALE_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
 export const TRACK_STATUSES = ['NEW', 'CONTACTED', 'POTENTIAL', 'CLOSED', 'LOST'] as const;
+export const USER_ROLES = ['ADMIN', 'MANAGER', 'SALES'] as const;
 
 export const saleStatusSchema = z.enum(SALE_STATUSES);
 export const trackStatusSchema = z.enum(TRACK_STATUSES);
+export const userRoleSchema = z.enum(USER_ROLES);
+
+export const loginInputSchema = z.strictObject({
+  email: z
+    .email()
+    .max(254)
+    .transform((value) => value.trim().toLowerCase()),
+  password: z.string().min(8).max(128),
+});
 
 const optionalEmailSchema = z.email().max(254).optional();
 const optionalPhoneSchema = z.string().trim().min(9).max(20).optional();
@@ -55,6 +65,8 @@ export const listParamsSchema = z.strictObject({
 
 export type SaleStatus = z.infer<typeof saleStatusSchema>;
 export type TrackRecordStatus = z.infer<typeof trackStatusSchema>;
+export type UserRole = z.infer<typeof userRoleSchema>;
+export type LoginInput = z.infer<typeof loginInputSchema>;
 export type CreateSaleInput = z.infer<typeof createSaleInputSchema>;
 export type UpdateSaleInput = z.infer<typeof updateSaleInputSchema>;
 export type CreateAgencyInput = z.infer<typeof createAgencyInputSchema>;
@@ -72,6 +84,14 @@ export interface ApiError {
   success: false;
   message: string;
   errors?: unknown;
+}
+
+export interface AuthUser {
+  email: string;
+  id: number;
+  name: string;
+  role: UserRole;
+  saleId: number | null;
 }
 
 export interface ListParams {

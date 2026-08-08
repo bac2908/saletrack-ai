@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router';
 import { CircleHelp, Settings } from 'lucide-react';
 import { MENU_ITEMS } from '../../constants/menu';
+import AccountMenu from '../auth/AccountMenu';
 import ThemeToggle from '../ui/ThemeToggle';
 
 export default function Sidebar() {
@@ -46,6 +47,7 @@ export default function Sidebar() {
         })}
       </nav>
       <div className="mt-auto space-y-1 border-t border-surface-line py-6">
+        <AccountMenu />
         <ThemeToggle showLabel />
         <button className="flex w-full items-center gap-5 px-8 py-4 font-mono text-sm uppercase tracking-[0.14em] text-text-muted transition hover:bg-surface-card hover:text-text-strong">
           <Settings className="h-6 w-6" />

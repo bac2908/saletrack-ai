@@ -1,22 +1,32 @@
 import { prisma } from '../config/prisma.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import type { AuthContext } from '../types/auth.js';
+import { isSalesUser } from '../types/auth.js';
 
 const trackStatuses = ['NEW', 'CONTACTED', 'POTENTIAL', 'CLOSED', 'LOST'] as const;
 
 export const dashboardService = {
-  async getStats() {
+  async getStats(auth: AuthContext) {
+    const saleWhere: Prisma.SaleWhereInput = isSalesUser(auth) ? { id: auth.saleId ?? -1 } : {};
+    const agencyWhere: Prisma.AgencyWhereInput = isSalesUser(auth) ? { saleId: auth.saleId ?? -1 } : {};
+    const trackRecordWhere: Prisma.TrackRecordWhereInput = isSalesUser(auth)
+      ? { agency: { saleId: auth.saleId ?? -1 } }
+      : {};
     const [activeSalesCount, totalAgencies, totalTrackRecords, revenueAggregate, groupedTrackRecords] =
       await Promise.all([
         prisma.sale.count({
-          where: { status: 'ACTIVE' },
+          where: { AND: [saleWhere, { status: 'ACTIVE' }] },
         }),
-        prisma.agency.count(),
-        prisma.trackRecord.count(),
+        prisma.agency.count({ where: agencyWhere }),
+        prisma.trackRecord.count({ where: trackRecordWhere }),
         prisma.trackRecord.aggregate({
           _sum: { expectedRevenue: true },
+          where: trackRecordWhere,
         }),
         prisma.trackRecord.groupBy({
           by: ['status'],
           _count: { status: true },
+          where: trackRecordWhere,
         }),
       ]);
 

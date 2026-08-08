@@ -1,14 +1,45 @@
 # API Documentation
 
-Base URL:
+Base URL: `http://localhost:5000/api`
 
-```text
-http://localhost:5000/api
+All responses use `{ success, message, data }`; errors use `{ success: false, message, errors? }`. Except for health and login/logout, resource endpoints require the session cookie returned by login.
+
+## Authentication
+
+| Method | Endpoint       | Access                                                          |
+| ------ | -------------- | --------------------------------------------------------------- |
+| `POST` | `/auth/login`  | Public; limited to 10 failed attempts per 15 minutes per client |
+| `GET`  | `/auth/me`     | Authenticated                                                   |
+| `POST` | `/auth/logout` | Public/idempotent; invalidates an existing session              |
+| `GET`  | `/health`      | Public                                                          |
+
+Login body:
+
+```json
+{
+  "email": "admin@saletrack.ai",
+  "password": "Demo@12345"
+}
 ```
+
+Browser clients must send requests with credentials enabled. The session token is intentionally unavailable to JavaScript because it is stored in an `HttpOnly` cookie.
+
+## Role policy
+
+| Resource      | Admin          | Manager        | Sales                                      |
+| ------------- | -------------- | -------------- | ------------------------------------------ |
+| Sales         | Read/write all | Read all       | Read assigned profile only                 |
+| Agencies      | Read/write all | Read/write all | Read assigned agencies only                |
+| Track records | Read/write all | Read/write all | Read/write records under assigned agencies |
+| Dashboard     | Global totals  | Global totals  | Assigned-scope totals                      |
+
+Unauthorized resource IDs return `404` to avoid disclosing whether another user's record exists. Role violations return `403`; missing or expired sessions return `401`.
 
 ## Resources
 
-- `GET /sales`
-- `GET /agencies`
-- `GET /track-records`
-- `GET /dashboard`
+- `GET`, `POST /sales`; `GET`, `PUT`, `DELETE /sales/:id`
+- `GET`, `POST /agencies`; `GET`, `PUT`, `DELETE /agencies/:id`
+- `GET`, `POST /track-records`; `GET`, `PUT`, `DELETE /track-records/:id`
+- `GET /dashboard/stats`
+
+List endpoints accept `page`, `limit` (maximum 100), and `search` query parameters.

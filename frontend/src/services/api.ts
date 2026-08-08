@@ -18,6 +18,7 @@ function withQuery(path: string, params?: object) {
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...options.headers,
@@ -29,6 +30,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const body = text ? JSON.parse(text) : null;
 
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/')) {
+      window.dispatchEvent(new Event('saletrack:unauthorized'));
+    }
     throw new Error(body?.message ?? 'Yêu cầu thất bại');
   }
 

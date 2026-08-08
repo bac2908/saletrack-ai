@@ -1,6 +1,8 @@
 import type { CreateAgencyInput, UpdateAgencyInput } from '@saletrack/contracts';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../config/prisma.js';
+import type { AuthContext } from '../types/auth.js';
+import { isSalesUser } from '../types/auth.js';
 import { badRequest, notFound } from '../utils/errors.js';
 import { createPaginatedResult, getPaginationParams, type PaginationQuery } from '../utils/pagination.js';
 
@@ -12,9 +14,9 @@ const agencyInclude = {
 } satisfies Prisma.AgencyInclude;
 
 export const agenciesService = {
-  async findAll(query: PaginationQuery = {}) {
+  async findAll(query: PaginationQuery = {}, auth: AuthContext) {
     const pagination = getPaginationParams(query);
-    const where: Prisma.AgencyWhereInput = pagination.search
+    const searchWhere: Prisma.AgencyWhereInput = pagination.search
       ? {
           OR: [
             { name: { contains: pagination.search, mode: 'insensitive' } },
@@ -24,6 +26,9 @@ export const agenciesService = {
           ],
         }
       : {};
+    const where: Prisma.AgencyWhereInput = {
+      AND: [isSalesUser(auth) ? { saleId: auth.saleId ?? -1 } : {}, searchWhere],
+    };
 
     const [items, total] = await prisma.$transaction([
       prisma.agency.findMany({
@@ -54,10 +59,12 @@ export const agenciesService = {
     });
   },
 
-  async findById(id: number) {
-    const agency = await prisma.agency.findUnique({
+  async findById(id: number, auth: AuthContext) {
+    const agency = await prisma.agency.findFirst({
       include: agencyInclude,
-      where: { id },
+      where: {
+        AND: [{ id }, isSalesUser(auth) ? { saleId: auth.saleId ?? -1 } : {}],
+      },
     });
 
     if (!agency) {
@@ -68,7 +75,10 @@ export const agenciesService = {
   },
 
   async update(id: number, data: UpdateAgencyInput) {
-    await this.findById(id);
+    const agency = await prisma.agency.findUnique({ where: { id } });
+    if (!agency) {
+      throw notFound('Agency not found');
+    }
 
     if (data.saleId !== undefined) {
       const saleId = Number(data.saleId);
@@ -89,7 +99,10 @@ export const agenciesService = {
   },
 
   async remove(id: number) {
-    await this.findById(id);
+    const agency = await prisma.agency.findUnique({ where: { id } });
+    if (!agency) {
+      throw notFound('Agency not found');
+    }
 
     return prisma.agency.delete({
       where: { id },

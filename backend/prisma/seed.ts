@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, type SaleStatus, type TrackStatus } from '../src/generated/prisma/client.js';
+import { hashPassword } from '../src/utils/password.js';
 
 const connectionString =
   process.env.DATABASE_URL ?? 'postgresql://saletrack:saletrack@localhost:5432/saletrack?schema=public';
@@ -109,6 +110,8 @@ function revenueFor(agencyIndex: number, recordIndex: number) {
 }
 
 async function main() {
+  await prisma.session.deleteMany();
+  await prisma.user.deleteMany();
   await prisma.trackRecord.deleteMany();
   await prisma.agency.deleteMany();
   await prisma.sale.deleteMany();
@@ -117,6 +120,31 @@ async function main() {
   for (const sale of sales) {
     createdSales.push(await prisma.sale.create({ data: sale }));
   }
+
+  const demoPasswordHash = await hashPassword('Demo@12345');
+  await prisma.user.createMany({
+    data: [
+      {
+        email: 'admin@saletrack.ai',
+        name: 'Admin Demo',
+        passwordHash: demoPasswordHash,
+        role: 'ADMIN',
+      },
+      {
+        email: 'manager@saletrack.ai',
+        name: 'Manager Demo',
+        passwordHash: demoPasswordHash,
+        role: 'MANAGER',
+      },
+      {
+        email: 'sales@saletrack.ai',
+        name: 'Sales Demo',
+        passwordHash: demoPasswordHash,
+        role: 'SALES',
+        saleId: createdSales[0]!.id,
+      },
+    ],
+  });
 
   const createdAgencies = [];
   for (const [index, agency] of agencies.entries()) {
@@ -149,13 +177,16 @@ async function main() {
     await prisma.trackRecord.createMany({ data: records });
   }
 
-  const [saleCount, agencyCount, trackRecordCount] = await Promise.all([
+  const [saleCount, agencyCount, trackRecordCount, userCount] = await Promise.all([
     prisma.sale.count(),
     prisma.agency.count(),
     prisma.trackRecord.count(),
+    prisma.user.count(),
   ]);
 
-  console.log(`Seed completed: ${saleCount} sales, ${agencyCount} agencies, ${trackRecordCount} track records.`);
+  console.log(
+    `Seed completed: ${saleCount} sales, ${agencyCount} agencies, ${trackRecordCount} track records, ${userCount} users.`,
+  );
 }
 
 main()
