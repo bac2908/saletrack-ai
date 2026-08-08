@@ -1,4 +1,9 @@
-import type { CreateTrackRecordInput, UpdateTrackRecordInput } from '@saletrack/contracts';
+import {
+  TRACK_STATUSES,
+  type CreateTrackActivityInput,
+  type CreateTrackRecordInput,
+  type UpdateTrackRecordInput,
+} from '@saletrack/contracts';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../config/prisma.js';
 import type { AuthContext } from '../types/auth.js';
@@ -11,6 +16,21 @@ const trackRecordInclude = {
     include: { sale: true },
   },
 } satisfies Prisma.TrackRecordInclude;
+
+const activityInclude = {
+  actor: {
+    select: {
+      email: true,
+      id: true,
+      name: true,
+      role: true,
+    },
+  },
+} satisfies Prisma.TrackActivityInclude;
+
+function ownershipWhere(auth: AuthContext): Prisma.TrackRecordWhereInput {
+  return isSalesUser(auth) ? { agency: { saleId: auth.saleId ?? -1 } } : {};
+}
 
 function toTrackRecordResponse<T extends { expectedRevenue: Prisma.Decimal }>(record: T) {
   return {
@@ -33,7 +53,7 @@ export const trackRecordsService = {
         }
       : {};
     const where: Prisma.TrackRecordWhereInput = {
-      AND: [isSalesUser(auth) ? { agency: { saleId: auth.saleId ?? -1 } } : {}, searchWhere],
+      AND: [ownershipWhere(auth), searchWhere],
     };
 
     const [items, total] = await prisma.$transaction([
@@ -50,6 +70,44 @@ export const trackRecordsService = {
     return createPaginatedResult(items.map(toTrackRecordResponse), total, pagination);
   },
 
+  async getPipeline(auth: AuthContext) {
+    const records = await prisma.trackRecord.findMany({
+      include: trackRecordInclude,
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      where: ownershipWhere(auth),
+    });
+
+    const responseRecords = records.map(toTrackRecordResponse);
+    type PipelineRecord = (typeof responseRecords)[number];
+    const createEmptyStage = () => ({
+      count: 0,
+      records: [] as PipelineRecord[],
+      totalExpectedRevenue: 0,
+    });
+    const stages: Record<(typeof TRACK_STATUSES)[number], ReturnType<typeof createEmptyStage>> = {
+      CLOSED: createEmptyStage(),
+      CONTACTED: createEmptyStage(),
+      LOST: createEmptyStage(),
+      NEW: createEmptyStage(),
+      POTENTIAL: createEmptyStage(),
+    };
+
+    let totalExpectedRevenue = 0;
+    for (const responseRecord of responseRecords) {
+      const stage = stages[responseRecord.status];
+      stage.records.push(responseRecord);
+      stage.count += 1;
+      stage.totalExpectedRevenue += responseRecord.expectedRevenue;
+      totalExpectedRevenue += responseRecord.expectedRevenue;
+    }
+
+    return {
+      stages,
+      totalExpectedRevenue,
+      totalRecords: records.length,
+    };
+  },
+
   async create(data: CreateTrackRecordInput, auth: AuthContext) {
     const agency = await prisma.agency.findFirst({
       where: {
@@ -61,9 +119,21 @@ export const trackRecordsService = {
       throw badRequest('agencyId does not exist');
     }
 
-    const record = await prisma.trackRecord.create({
-      data,
-      include: trackRecordInclude,
+    const record = await prisma.$transaction(async (transaction) => {
+      const createdRecord = await transaction.trackRecord.create({
+        data,
+        include: trackRecordInclude,
+      });
+      await transaction.trackActivity.create({
+        data: {
+          message: `Opportunity created in ${createdRecord.status} stage.`,
+          toStatus: createdRecord.status,
+          trackRecordId: createdRecord.id,
+          type: 'CREATED',
+          userId: auth.userId,
+        },
+      });
+      return createdRecord;
     });
 
     return toTrackRecordResponse(record);
@@ -73,7 +143,7 @@ export const trackRecordsService = {
     const trackRecord = await prisma.trackRecord.findFirst({
       include: trackRecordInclude,
       where: {
-        AND: [{ id }, isSalesUser(auth) ? { agency: { saleId: auth.saleId ?? -1 } } : {}],
+        AND: [{ id }, ownershipWhere(auth)],
       },
     });
 
@@ -84,8 +154,32 @@ export const trackRecordsService = {
     return toTrackRecordResponse(trackRecord);
   },
 
-  async update(id: number, data: UpdateTrackRecordInput, auth: AuthContext) {
+  async getActivities(id: number, auth: AuthContext) {
     await this.findById(id, auth);
+
+    return prisma.trackActivity.findMany({
+      include: activityInclude,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      where: { trackRecordId: id },
+    });
+  },
+
+  async addActivity(id: number, data: CreateTrackActivityInput, auth: AuthContext) {
+    await this.findById(id, auth);
+
+    return prisma.trackActivity.create({
+      data: {
+        message: data.message,
+        trackRecordId: id,
+        type: 'NOTE_ADDED',
+        userId: auth.userId,
+      },
+      include: activityInclude,
+    });
+  },
+
+  async update(id: number, data: UpdateTrackRecordInput, auth: AuthContext) {
+    const currentRecord = await this.findById(id, auth);
 
     if (data.agencyId !== undefined) {
       const agencyId = Number(data.agencyId);
@@ -100,10 +194,26 @@ export const trackRecordsService = {
       }
     }
 
-    const record = await prisma.trackRecord.update({
-      data,
-      include: trackRecordInclude,
-      where: { id },
+    const statusChanged = data.status !== undefined && data.status !== currentRecord.status;
+    const record = await prisma.$transaction(async (transaction) => {
+      const updatedRecord = await transaction.trackRecord.update({
+        data,
+        include: trackRecordInclude,
+        where: { id },
+      });
+      await transaction.trackActivity.create({
+        data: {
+          fromStatus: statusChanged ? currentRecord.status : undefined,
+          message: statusChanged
+            ? `Opportunity moved from ${currentRecord.status} to ${updatedRecord.status}.`
+            : 'Opportunity details updated.',
+          toStatus: statusChanged ? updatedRecord.status : undefined,
+          trackRecordId: id,
+          type: statusChanged ? 'STATUS_CHANGED' : 'UPDATED',
+          userId: auth.userId,
+        },
+      });
+      return updatedRecord;
     });
 
     return toTrackRecordResponse(record);

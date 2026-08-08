@@ -10,7 +10,9 @@ flowchart LR
   API --> Security[Helmet, rate limit, session auth and RBAC]
   Security --> Validation[Request and environment validation]
   API --> Services[Domain services]
+  Services --> Audit[Pipeline transitions and activity audit]
   Services --> Prisma[Prisma 7 Client]
+  Audit --> Prisma
   Prisma --> PostgreSQL[(PostgreSQL 18)]
 ```
 
@@ -27,3 +29,9 @@ The API converts PostgreSQL `Decimal` values to JSON numbers at its boundary. Re
 The browser receives an opaque session token in an `HttpOnly`, `SameSite=Strict` cookie. Only a SHA-256 hash of that token is stored in PostgreSQL. Passwords use Node.js `scrypt` with a unique random salt and memory-hard parameters. Production cookies also use `Secure` and the `__Host-` prefix.
 
 Authorization is enforced twice: route middleware controls role-level actions, while service queries apply ownership filters. A `SALES` user therefore cannot bypass the UI and request another salesperson's Sale, Agency, TrackRecord, or dashboard totals directly.
+
+## Pipeline and Activity History
+
+The pipeline endpoint groups every authorized TrackRecord into the five domain stages. Stage changes use the normal update endpoint, so table edits, the Kanban dropdown, and drag-and-drop all follow the same validation and authorization path.
+
+TrackRecord mutations and their audit event are written in one PostgreSQL transaction. `TrackActivity` stores event type, optional status transition, actor, message, and timestamp. Deleting a TrackRecord cascades to its history; deleting a User preserves the business history and clears only the actor relation.

@@ -139,6 +139,8 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 - Database: PostgreSQL schema with decimal money values, indexes, foreign-key cascades, Prisma migrations, and reproducible seed data.
 - Contracts: shared Zod request schemas and response types consumed by both frontend and backend.
 - Frontend: React pages for Dashboard, Sales, Agencies, Track Records; components, hooks, and services connecting to the API.
+- Pipeline: five-stage Kanban with drag-and-drop and accessible status controls, scoped totals, and automatic dashboard refresh.
+- Activity history: attributed audit events for creation, edits, and stage changes plus timestamped business notes.
 - UX: Vietnamese localization of user-facing text (keeping technical terms where appropriate) and a working "Tìm nhanh" (Dashboard quick-search) that queries the API and deep-links to list pages with `?search=`.
 
 ---
@@ -146,7 +148,7 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 ## Not implemented / Future work
 
 - Automated tests and a CI workflow
-- Advanced sales pipeline, CSV export, and AI-assisted opportunity insights
+- CSV export and AI-assisted opportunity insights
 - Production observability, secrets management, and deployment automation
 
 ---

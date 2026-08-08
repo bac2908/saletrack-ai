@@ -2,10 +2,12 @@ import { z } from 'zod';
 
 export const SALE_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
 export const TRACK_STATUSES = ['NEW', 'CONTACTED', 'POTENTIAL', 'CLOSED', 'LOST'] as const;
+export const TRACK_ACTIVITY_TYPES = ['CREATED', 'UPDATED', 'STATUS_CHANGED', 'NOTE_ADDED'] as const;
 export const USER_ROLES = ['ADMIN', 'MANAGER', 'SALES'] as const;
 
 export const saleStatusSchema = z.enum(SALE_STATUSES);
 export const trackStatusSchema = z.enum(TRACK_STATUSES);
+export const trackActivityTypeSchema = z.enum(TRACK_ACTIVITY_TYPES);
 export const userRoleSchema = z.enum(USER_ROLES);
 
 export const loginInputSchema = z.strictObject({
@@ -53,6 +55,10 @@ export const updateTrackRecordInputSchema = createTrackRecordInputSchema
   .partial()
   .refine((value) => Object.keys(value).length > 0, { message: 'At least one field is required' });
 
+export const createTrackActivityInputSchema = z.strictObject({
+  message: z.string().trim().min(2).max(500),
+});
+
 export const idParamsSchema = z.strictObject({
   id: z.coerce.number().int().positive(),
 });
@@ -65,6 +71,7 @@ export const listParamsSchema = z.strictObject({
 
 export type SaleStatus = z.infer<typeof saleStatusSchema>;
 export type TrackRecordStatus = z.infer<typeof trackStatusSchema>;
+export type TrackActivityType = z.infer<typeof trackActivityTypeSchema>;
 export type UserRole = z.infer<typeof userRoleSchema>;
 export type LoginInput = z.infer<typeof loginInputSchema>;
 export type CreateSaleInput = z.infer<typeof createSaleInputSchema>;
@@ -73,6 +80,7 @@ export type CreateAgencyInput = z.infer<typeof createAgencyInputSchema>;
 export type UpdateAgencyInput = z.infer<typeof updateAgencyInputSchema>;
 export type CreateTrackRecordInput = z.infer<typeof createTrackRecordInputSchema>;
 export type UpdateTrackRecordInput = z.infer<typeof updateTrackRecordInputSchema>;
+export type CreateTrackActivityInput = z.infer<typeof createTrackActivityInputSchema>;
 
 export interface ApiResponse<T> {
   success: true;
@@ -162,6 +170,37 @@ export interface TrackRecord {
   note?: string | null;
   status: TrackRecordStatus;
   updatedAt: string;
+}
+
+export interface TrackActivityActor {
+  email: string;
+  id: number;
+  name: string;
+  role: UserRole;
+}
+
+export interface TrackActivity {
+  actor: TrackActivityActor | null;
+  createdAt: string;
+  fromStatus: TrackRecordStatus | null;
+  id: number;
+  message: string;
+  toStatus: TrackRecordStatus | null;
+  trackRecordId: number;
+  type: TrackActivityType;
+  userId: number | null;
+}
+
+export interface PipelineStage {
+  count: number;
+  records: TrackRecord[];
+  totalExpectedRevenue: number;
+}
+
+export interface PipelineData {
+  stages: Record<TrackRecordStatus, PipelineStage>;
+  totalExpectedRevenue: number;
+  totalRecords: number;
 }
 
 export type TrackStatus = TrackRecordStatus;

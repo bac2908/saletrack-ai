@@ -40,6 +40,9 @@ Unauthorized resource IDs return `404` to avoid disclosing whether another user'
 - `GET`, `POST /sales`; `GET`, `PUT`, `DELETE /sales/:id`
 - `GET`, `POST /agencies`; `GET`, `PUT`, `DELETE /agencies/:id`
 - `GET`, `POST /track-records`; `GET`, `PUT`, `DELETE /track-records/:id`
+- `GET /track-records/pipeline` returns authorized records grouped by stage with count and expected-revenue totals.
+- `GET /track-records/:id/activities` returns the newest activity first.
+- `POST /track-records/:id/activities` adds a business note with body `{ "message": "..." }`.
 - `GET /dashboard/stats`
 
 List endpoints accept `page`, `limit` (maximum 100), and `search` query parameters.

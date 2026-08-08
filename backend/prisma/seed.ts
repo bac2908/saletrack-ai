@@ -177,15 +177,45 @@ async function main() {
     await prisma.trackRecord.createMany({ data: records });
   }
 
-  const [saleCount, agencyCount, trackRecordCount, userCount] = await Promise.all([
+  const seededTrackRecords = await prisma.trackRecord.findMany({
+    select: { createdAt: true, id: true, status: true },
+  });
+  await prisma.trackActivity.createMany({
+    data: seededTrackRecords.flatMap((record) => {
+      const createdActivity = {
+        createdAt: new Date(record.createdAt.getTime() - 60 * 60 * 1000),
+        message: 'Opportunity created in NEW stage.',
+        toStatus: 'NEW' as const,
+        trackRecordId: record.id,
+        type: 'CREATED' as const,
+      };
+
+      return record.status === 'NEW'
+        ? [createdActivity]
+        : [
+            createdActivity,
+            {
+              createdAt: record.createdAt,
+              fromStatus: 'NEW' as const,
+              message: `Opportunity moved from NEW to ${record.status}.`,
+              toStatus: record.status,
+              trackRecordId: record.id,
+              type: 'STATUS_CHANGED' as const,
+            },
+          ];
+    }),
+  });
+
+  const [saleCount, agencyCount, trackRecordCount, userCount, activityCount] = await Promise.all([
     prisma.sale.count(),
     prisma.agency.count(),
     prisma.trackRecord.count(),
     prisma.user.count(),
+    prisma.trackActivity.count(),
   ]);
 
   console.log(
-    `Seed completed: ${saleCount} sales, ${agencyCount} agencies, ${trackRecordCount} track records, ${userCount} users.`,
+    `Seed completed: ${saleCount} sales, ${agencyCount} agencies, ${trackRecordCount} track records, ${activityCount} activities, ${userCount} users.`,
   );
 }
 

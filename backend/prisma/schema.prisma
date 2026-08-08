@@ -37,17 +37,18 @@ model Sale {
 }
 
 model User {
-  id           Int       @id @default(autoincrement())
+  id           Int             @id @default(autoincrement())
   name         String
-  email        String    @unique
+  email        String          @unique
   passwordHash String
-  role         UserRole  @default(SALES)
-  isActive     Boolean   @default(true)
-  saleId       Int?      @unique
-  sale         Sale?     @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  role         UserRole        @default(SALES)
+  isActive     Boolean         @default(true)
+  saleId       Int?            @unique
+  sale         Sale?           @relation(fields: [saleId], references: [id], onDelete: SetNull)
   sessions     Session[]
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  activities   TrackActivity[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   @@index([role])
 }
@@ -65,19 +66,36 @@ model Session {
 }
 
 model TrackRecord {
-  id              Int         @id @default(autoincrement())
+  id              Int             @id @default(autoincrement())
   customerName    String
-  expectedRevenue Decimal     @db.Decimal(15, 2)
-  status          TrackStatus @default(NEW)
+  expectedRevenue Decimal         @db.Decimal(15, 2)
+  status          TrackStatus     @default(NEW)
   note            String?
   agencyId        Int
-  agency          Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  agency          Agency          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  activities      TrackActivity[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@index([agencyId])
   @@index([createdAt])
   @@index([status])
+}
+
+model TrackActivity {
+  id            Int               @id @default(autoincrement())
+  type          TrackActivityType
+  message       String
+  fromStatus    TrackStatus?
+  toStatus      TrackStatus?
+  trackRecordId Int
+  trackRecord   TrackRecord       @relation(fields: [trackRecordId], references: [id], onDelete: Cascade)
+  userId        Int?
+  actor         User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt     DateTime          @default(now())
+
+  @@index([trackRecordId, createdAt])
+  @@index([userId])
 }
 
 enum SaleStatus {
@@ -91,6 +109,13 @@ enum TrackStatus {
   POTENTIAL
   CLOSED
   LOST
+}
+
+enum TrackActivityType {
+  CREATED
+  UPDATED
+  STATUS_CHANGED
+  NOTE_ADDED
 }
 
 enum UserRole {

@@ -1,9 +1,11 @@
-import { Download, Filter, Plus, Search, TrendingUp } from 'lucide-react';
+import { Columns3, Download, History, List, Plus, Search, TrendingUp } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import ActionButtons from '../components/ui/ActionButtons';
 import AccountMenu from '../components/auth/AccountMenu';
+import ActivityTimelineModal from '../components/pipeline/ActivityTimelineModal';
+import PipelineBoard from '../components/pipeline/PipelineBoard';
 import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Input from '../components/ui/Input';
@@ -17,7 +19,7 @@ import { useTrackRecords } from '../hooks/useTrackRecords';
 import { agenciesService } from '../services/agenciesService';
 import { trackRecordsService, type TrackRecordPayload } from '../services/trackRecordsService';
 import type { Agency } from '../types/agency';
-import type { TrackRecord, TrackRecordStatus } from '../types/trackRecord';
+import type { PipelineData, TrackRecord, TrackRecordStatus } from '../types/trackRecord';
 import { formatCompactCurrency } from '../utils/formatCompactCurrency';
 import { formatCurrency } from '../utils/formatCurrency';
 import { formatDate } from '../utils/formatDate';
@@ -78,15 +80,21 @@ export default function TrackRecordsPage() {
   const agencyIdFromUrl = Number(searchParams.get('agencyId') ?? 0);
   const shouldOpenCreate = searchParams.get('create') === '1';
   const [agencies, setAgencies] = useState<Agency[]>([]);
+  const [activityRecord, setActivityRecord] = useState<TrackRecord | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deletingRecord, setDeletingRecord] = useState<TrackRecord | null>(null);
   const [editingRecord, setEditingRecord] = useState<TrackRecord | null>(null);
   const [form, setForm] = useState<TrackRecordPayload>(initialForm);
   const [page, setPage] = useState(1);
+  const [pipeline, setPipeline] = useState<PipelineData | null>(null);
+  const [pipelineError, setPipelineError] = useState<string | null>(null);
+  const [pipelineLoading, setPipelineLoading] = useState(true);
+  const [movingId, setMovingId] = useState<number | null>(null);
   const [search, setSearch] = useState(searchFromUrl);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'pipeline' | 'table'>('pipeline');
   const { dashboard, refetch: refetchDashboard } = useDashboard();
   const { error, loading, pagination, refetch, trackRecords } = useTrackRecords({ limit: pageSize, page, search });
 
@@ -99,6 +107,22 @@ export default function TrackRecordsPage() {
   const negotiationPercent = percent(negotiation, totalRecords);
   const leadPercent = Math.max(0, 100 - closedPercent - negotiationPercent);
   const activeDeals = totalRecords - closed - (stats?.LOST ?? 0);
+
+  const loadPipeline = useCallback(async () => {
+    setPipelineLoading(true);
+    setPipelineError(null);
+    try {
+      setPipeline(await trackRecordsService.getPipeline());
+    } catch (loadError) {
+      setPipelineError(loadError instanceof Error ? loadError.message : 'Không thể tải pipeline');
+    } finally {
+      setPipelineLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPipeline();
+  }, [loadPipeline]);
 
   useEffect(() => {
     setSearch(searchFromUrl);
@@ -175,7 +199,7 @@ export default function TrackRecordsPage() {
       setEditingRecord(null);
       setCreateOpen(false);
       setPage(1);
-      await Promise.all([refetch(), refetchDashboard()]);
+      await Promise.all([refetch(), refetchDashboard(), loadPipeline()]);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Không thể tạo track record');
     } finally {
@@ -192,9 +216,26 @@ export default function TrackRecordsPage() {
     try {
       await trackRecordsService.remove(deletingRecord.id);
       setDeletingRecord(null);
-      await Promise.all([refetch(), refetchDashboard()]);
+      await Promise.all([refetch(), refetchDashboard(), loadPipeline()]);
     } finally {
       setDeleting(false);
+    }
+  }
+
+  async function handleMoveRecord(record: TrackRecord, status: TrackRecordStatus) {
+    if (record.status === status || movingId !== null) {
+      return;
+    }
+
+    setMovingId(record.id);
+    setPipelineError(null);
+    try {
+      await trackRecordsService.update(record.id, { status });
+      await Promise.all([loadPipeline(), refetch(), refetchDashboard()]);
+    } catch (moveError) {
+      setPipelineError(moveError instanceof Error ? moveError.message : 'Không thể chuyển trạng thái');
+    } finally {
+      setMovingId(null);
     }
   }
 
@@ -277,92 +318,136 @@ export default function TrackRecordsPage() {
                 value={search}
               />
             </label>
-            <button
-              className="inline-flex h-10 items-center justify-center gap-3 rounded border border-surface-line px-5 font-mono text-sm text-text-strong transition hover:border-accent-mint"
-              type="button"
-            >
-              <Filter className="h-4 w-4" />
-              Lọc
-            </button>
+            <div className="inline-flex rounded border border-surface-line bg-background p-1">
+              <button
+                className={`inline-flex h-9 items-center gap-2 rounded px-4 font-mono text-xs uppercase tracking-[0.1em] transition ${
+                  viewMode === 'pipeline' ? 'bg-accent-mint text-background' : 'text-text-muted hover:text-text-strong'
+                }`}
+                onClick={() => setViewMode('pipeline')}
+                type="button"
+              >
+                <Columns3 className="h-4 w-4" />
+                Pipeline
+              </button>
+              <button
+                className={`inline-flex h-9 items-center gap-2 rounded px-4 font-mono text-xs uppercase tracking-[0.1em] transition ${
+                  viewMode === 'table' ? 'bg-accent-mint text-background' : 'text-text-muted hover:text-text-strong'
+                }`}
+                onClick={() => setViewMode('table')}
+                type="button"
+              >
+                <List className="h-4 w-4" />
+                Danh sách
+              </button>
+            </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="min-w-[960px] w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-surface-line">
-                  <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Mã Record</th>
-                  <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">
-                    Khách hàng / Đại lý
-                  </th>
-                  <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Giá trị</th>
-                  <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Trạng thái</th>
-                  <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Sale</th>
-                  <th className="px-6 py-5 text-right font-mono text-sm tracking-[0.06em] text-text-strong">
-                    Thao tác
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td className="px-6 py-10 text-text-muted" colSpan={6}>
-                      Đang tải Track Record...
-                    </td>
-                  </tr>
-                ) : null}
-                {!loading && error ? (
-                  <tr>
-                    <td className="px-6 py-10 text-danger-soft" colSpan={6}>
-                      {error}
-                    </td>
-                  </tr>
-                ) : null}
-                {!loading && !error && trackRecords.length === 0 ? (
-                  <tr>
-                    <td className="px-6 py-10 text-text-muted" colSpan={6}>
-                      Chưa có Track Record phù hợp.
-                    </td>
-                  </tr>
-                ) : null}
-                {!loading && !error
-                  ? trackRecords.map((record) => (
-                      <tr
-                        className="h-[76px] border-b border-surface-line transition last:border-b-0 hover:bg-surface-low/70"
-                        key={record.id}
-                      >
-                        <td className="px-6 py-5 font-mono text-base text-text-muted">
-                          TRX-{record.id.toString().padStart(4, '0')}
-                        </td>
-                        <td className="px-6 py-5">
-                          <p className="font-mono text-base text-text-strong">{record.customerName}</p>
-                          <p className="mt-1 text-sm text-text-muted">{record.agency?.name ?? 'Chưa rõ đại lý'}</p>
-                        </td>
-                        <td className="px-6 py-5 font-mono text-base text-text-strong">
-                          {formatCurrency(record.expectedRevenue)}
-                        </td>
-                        <td className="px-6 py-5">
-                          <StatusBadge status={record.status} />
-                        </td>
-                        <td className="px-6 py-5">
-                          <p className="text-text-strong">{record.agency?.sale?.name ?? 'Chưa gán'}</p>
-                          <p className="mt-1 font-mono text-sm text-text-muted">{formatDate(record.createdAt)}</p>
-                        </td>
-                        <td className="px-6 py-5 text-right">
-                          <ActionButtons
-                            deleteLabel={`Xóa ${record.customerName}`}
-                            editLabel={`Chỉnh sửa ${record.customerName}`}
-                            onDelete={() => setDeletingRecord(record)}
-                            onEdit={() => openEditTrackRecord(record)}
-                          />
+          {viewMode === 'pipeline' ? (
+            <>
+              {pipelineError ? <p className="px-6 py-5 text-sm text-danger-soft">{pipelineError}</p> : null}
+              {pipelineLoading ? <p className="px-6 py-10 text-text-muted">Đang tải pipeline...</p> : null}
+              {!pipelineLoading && pipeline ? (
+                <PipelineBoard
+                  data={pipeline}
+                  movingId={movingId}
+                  onMove={handleMoveRecord}
+                  onOpenActivity={setActivityRecord}
+                  search={search}
+                />
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="min-w-[960px] w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-surface-line">
+                      <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Mã Record</th>
+                      <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">
+                        Khách hàng / Đại lý
+                      </th>
+                      <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Giá trị</th>
+                      <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Trạng thái</th>
+                      <th className="px-6 py-5 font-mono text-sm tracking-[0.06em] text-text-strong">Sale</th>
+                      <th className="px-6 py-5 text-right font-mono text-sm tracking-[0.06em] text-text-strong">
+                        Thao tác
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading ? (
+                      <tr>
+                        <td className="px-6 py-10 text-text-muted" colSpan={6}>
+                          Đang tải Track Record...
                         </td>
                       </tr>
-                    ))
-                  : null}
-              </tbody>
-            </table>
-          </div>
+                    ) : null}
+                    {!loading && error ? (
+                      <tr>
+                        <td className="px-6 py-10 text-danger-soft" colSpan={6}>
+                          {error}
+                        </td>
+                      </tr>
+                    ) : null}
+                    {!loading && !error && trackRecords.length === 0 ? (
+                      <tr>
+                        <td className="px-6 py-10 text-text-muted" colSpan={6}>
+                          Chưa có Track Record phù hợp.
+                        </td>
+                      </tr>
+                    ) : null}
+                    {!loading && !error
+                      ? trackRecords.map((record) => (
+                          <tr
+                            className="h-[76px] border-b border-surface-line transition last:border-b-0 hover:bg-surface-low/70"
+                            key={record.id}
+                          >
+                            <td className="px-6 py-5 font-mono text-base text-text-muted">
+                              TRX-{record.id.toString().padStart(4, '0')}
+                            </td>
+                            <td className="px-6 py-5">
+                              <p className="font-mono text-base text-text-strong">{record.customerName}</p>
+                              <p className="mt-1 text-sm text-text-muted">{record.agency?.name ?? 'Chưa rõ đại lý'}</p>
+                            </td>
+                            <td className="px-6 py-5 font-mono text-base text-text-strong">
+                              {formatCurrency(record.expectedRevenue)}
+                            </td>
+                            <td className="px-6 py-5">
+                              <StatusBadge status={record.status} />
+                            </td>
+                            <td className="px-6 py-5">
+                              <p className="text-text-strong">{record.agency?.sale?.name ?? 'Chưa gán'}</p>
+                              <p className="mt-1 font-mono text-sm text-text-muted">{formatDate(record.createdAt)}</p>
+                            </td>
+                            <td className="px-6 py-5 text-right">
+                              <div className="inline-flex items-center gap-2">
+                                <button
+                                  aria-label={`Xem lịch sử ${record.customerName}`}
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-surface-line text-text-muted transition hover:border-accent-mint hover:text-accent-mint"
+                                  onClick={() => setActivityRecord(record)}
+                                  title="Lịch sử hoạt động"
+                                  type="button"
+                                >
+                                  <History className="h-4 w-4" />
+                                </button>
+                                <ActionButtons
+                                  deleteLabel={`Xóa ${record.customerName}`}
+                                  editLabel={`Chỉnh sửa ${record.customerName}`}
+                                  onDelete={() => setDeletingRecord(record)}
+                                  onEdit={() => openEditTrackRecord(record)}
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      : null}
+                  </tbody>
+                </table>
+              </div>
 
-          <PaginationControls onPageChange={setPage} pagination={pagination} />
+              <PaginationControls onPageChange={setPage} pagination={pagination} />
+            </>
+          )}
         </section>
       </div>
 
@@ -428,6 +513,7 @@ export default function TrackRecordsPage() {
           </div>
         </form>
       </Modal>
+      <ActivityTimelineModal onClose={() => setActivityRecord(null)} record={activityRecord} />
       <ConfirmDialog
         description={deletingRecord ? `Bạn chắc chắn muốn xóa track record của ${deletingRecord.customerName}?` : ''}
         loading={deleting}

@@ -10,6 +10,26 @@ export const getTrackRecords = asyncHandler(async (req, res) => {
   );
 });
 
+export const getPipeline = asyncHandler(async (req, res) => {
+  sendSuccess(res, await trackRecordsService.getPipeline(req.auth!), 'Pipeline retrieved successfully');
+});
+
+export const getTrackActivities = asyncHandler(async (req, res) => {
+  sendSuccess(
+    res,
+    await trackRecordsService.getActivities(Number(req.params.id), req.auth!),
+    'Track activities retrieved successfully',
+  );
+});
+
+export const createTrackActivity = asyncHandler(async (req, res) => {
+  sendCreated(
+    res,
+    await trackRecordsService.addActivity(Number(req.params.id), req.body, req.auth!),
+    'Track activity created successfully',
+  );
+});
+
 export const createTrackRecord = asyncHandler(async (req, res) => {
   sendCreated(res, await trackRecordsService.create(req.body, req.auth!), 'Track record created successfully');
 });

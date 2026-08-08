@@ -1,13 +1,17 @@
 import { Router } from 'express';
 import {
+  createTrackActivity,
   createTrackRecord,
   deleteTrackRecord,
+  getPipeline,
+  getTrackActivities,
   getTrackRecordById,
   getTrackRecords,
   updateTrackRecord,
 } from '../controllers/trackRecords.controller.js';
 import { validateRequest } from '../middlewares/validateRequest.js';
 import {
+  createTrackActivitySchema,
   createTrackRecordSchema,
   idParamSchema,
   listTrackRecordsSchema,
@@ -16,8 +20,11 @@ import {
 
 const router = Router();
 
+router.get('/pipeline', getPipeline);
 router.get('/', validateRequest(listTrackRecordsSchema), getTrackRecords);
 router.post('/', validateRequest(createTrackRecordSchema), createTrackRecord);
+router.get('/:id/activities', validateRequest(idParamSchema), getTrackActivities);
+router.post('/:id/activities', validateRequest(createTrackActivitySchema), createTrackActivity);
 router.get('/:id', validateRequest(idParamSchema), getTrackRecordById);
 router.put('/:id', validateRequest(updateTrackRecordSchema), updateTrackRecord);
 router.delete('/:id', validateRequest(idParamSchema), deleteTrackRecord);

@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "start": "node dist/server.js",
     "smoke:auth": "node scripts/auth-smoke.mjs",
+    "smoke:pipeline": "node scripts/pipeline-smoke.mjs",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

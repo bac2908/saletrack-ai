@@ -1,1 +1,7 @@
-export type { TrackRecord, TrackRecordStatus } from '@saletrack/contracts';
+export type {
+  PipelineData,
+  TrackActivity,
+  TrackActivityType,
+  TrackRecord,
+  TrackRecordStatus,
+} from '@saletrack/contracts';
