@@ -1,4 +1,5 @@
 import { trackRecordsService } from '../services/trackRecords.service.js';
+import { opportunityInsightsService } from '../services/opportunityInsights.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendCreated, sendSuccess } from '../utils/response.js';
 import { createCsv, datedFilename, sendCsv } from '../utils/csv.js';
@@ -45,6 +46,14 @@ export const getTrackActivities = asyncHandler(async (req, res) => {
     res,
     await trackRecordsService.getActivities(Number(req.params.id), req.auth!),
     'Track activities retrieved successfully',
+  );
+});
+
+export const generateOpportunityInsight = asyncHandler(async (req, res) => {
+  sendSuccess(
+    res,
+    await opportunityInsightsService.generate(Number(req.params.id), req.body, req.auth!),
+    'Opportunity insight generated successfully',
   );
 });
 

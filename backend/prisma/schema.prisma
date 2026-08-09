@@ -74,12 +74,31 @@ model TrackRecord {
   agencyId        Int
   agency          Agency          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   activities      TrackActivity[]
+  insight         OpportunityInsight?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
   @@index([agencyId])
   @@index([createdAt])
   @@index([status])
+}
+
+model OpportunityInsight {
+  id             Int             @id @default(autoincrement())
+  trackRecordId  Int             @unique
+  trackRecord    TrackRecord     @relation(fields: [trackRecordId], references: [id], onDelete: Cascade)
+  summary        String
+  winProbability Int
+  priority       InsightPriority
+  risks          Json
+  nextActions    Json
+  source         InsightSource
+  model          String?
+  inputHash      String
+  generatedAt    DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([source])
 }
 
 model TrackActivity {
@@ -116,6 +135,17 @@ enum TrackActivityType {
   UPDATED
   STATUS_CHANGED
   NOTE_ADDED
+}
+
+enum InsightPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum InsightSource {
+  OPENAI
+  HEURISTIC
 }
 
 enum UserRole {

@@ -1,10 +1,11 @@
-import { Columns3, Download, History, List, Plus, Search, TrendingUp } from 'lucide-react';
+import { Columns3, Download, History, List, Plus, Search, Sparkles, TrendingUp } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import ActionButtons from '../components/ui/ActionButtons';
 import AccountMenu from '../components/auth/AccountMenu';
 import ExportTrackRecordsModal from '../components/export/ExportTrackRecordsModal';
+import OpportunityInsightModal from '../components/insights/OpportunityInsightModal';
 import ActivityTimelineModal from '../components/pipeline/ActivityTimelineModal';
 import PipelineBoard from '../components/pipeline/PipelineBoard';
 import Button from '../components/ui/Button';
@@ -88,6 +89,7 @@ export default function TrackRecordsPage() {
   const [editingRecord, setEditingRecord] = useState<TrackRecord | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [form, setForm] = useState<TrackRecordPayload>(initialForm);
+  const [insightRecord, setInsightRecord] = useState<TrackRecord | null>(null);
   const [page, setPage] = useState(1);
   const [pipeline, setPipeline] = useState<PipelineData | null>(null);
   const [pipelineError, setPipelineError] = useState<string | null>(null);
@@ -355,6 +357,7 @@ export default function TrackRecordsPage() {
                   movingId={movingId}
                   onMove={handleMoveRecord}
                   onOpenActivity={setActivityRecord}
+                  onOpenInsight={setInsightRecord}
                   search={search}
                 />
               ) : null}
@@ -424,6 +427,15 @@ export default function TrackRecordsPage() {
                             </td>
                             <td className="px-6 py-5 text-right">
                               <div className="inline-flex items-center gap-2">
+                                <button
+                                  aria-label={`Tạo AI insight cho ${record.customerName}`}
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-surface-line text-text-muted transition hover:border-accent-mint hover:text-accent-mint"
+                                  onClick={() => setInsightRecord(record)}
+                                  title="AI insight"
+                                  type="button"
+                                >
+                                  <Sparkles className="h-4 w-4" />
+                                </button>
                                 <button
                                   aria-label={`Xem lịch sử ${record.customerName}`}
                                   className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-surface-line text-text-muted transition hover:border-accent-mint hover:text-accent-mint"
@@ -517,6 +529,7 @@ export default function TrackRecordsPage() {
         </form>
       </Modal>
       <ActivityTimelineModal onClose={() => setActivityRecord(null)} record={activityRecord} />
+      <OpportunityInsightModal onClose={() => setInsightRecord(null)} record={insightRecord} />
       <ExportTrackRecordsModal initialSearch={search} onClose={() => setExportOpen(false)} open={exportOpen} />
       <ConfirmDialog
         description={deletingRecord ? `Bạn chắc chắn muốn xóa track record của ${deletingRecord.customerName}?` : ''}

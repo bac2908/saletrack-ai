@@ -10,7 +10,11 @@ flowchart LR
   API --> Security[Helmet, rate limit, session auth and RBAC]
   Security --> Validation[Request and environment validation]
   Validation --> Export[Scoped CSV reporting]
+  Validation --> Insight[Opportunity insight orchestration]
   API --> Services[Domain services]
+  Insight --> OpenAI[OpenAI Responses API]
+  Insight --> Fallback[Deterministic sales fallback]
+  Insight --> Prisma
   Services --> Audit[Pipeline transitions and activity audit]
   Services --> Prisma[Prisma 7 Client]
   Audit --> Prisma
@@ -40,3 +44,9 @@ TrackRecord mutations and their audit event are written in one PostgreSQL transa
 ## Reporting exports
 
 CSV routes reuse the same service-level ownership predicates as the paginated screens, but do not paginate the authorized result. Shared contracts validate search, status, and date-range filters before queries reach Prisma. The serializer emits Excel-compatible UTF-8 files, applies RFC 4180 quoting, neutralizes spreadsheet formulas, and prevents caching of exported business data.
+
+## Opportunity insight orchestration
+
+Insight generation is an explicit user action and never runs while merely browsing the pipeline. The API loads only the authorized opportunity context, computes a SHA-256 input fingerprint, and reuses a one-to-one PostgreSQL cache when the evidence and generation profile have not changed.
+
+When `OPENAI_API_KEY` is configured, the provider uses the Responses API with a strict shared Zod schema, low reasoning effort, concise output, `store: false`, a privacy-safe hashed user identifier, and no tools. If configuration or the provider is unavailable, a deterministic sales heuristic returns the same contract with `source: HEURISTIC`; the UI labels that source instead of presenting it as OpenAI output. A per-user limiter bounds external cost and repeated generation.

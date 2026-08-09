@@ -1,6 +1,7 @@
 import {
   createTrackActivityInputSchema,
   createTrackRecordInputSchema,
+  generateOpportunityInsightInputSchema,
   idParamsSchema,
   listParamsSchema,
   trackRecordExportParamsSchema,
@@ -22,5 +23,10 @@ export const updateTrackRecordSchema = z.object({
 
 export const createTrackActivitySchema = z.object({
   body: createTrackActivityInputSchema,
+  params: idParamsSchema,
+});
+
+export const generateOpportunityInsightSchema = z.object({
+  body: generateOpportunityInsightInputSchema,
   params: idParamsSchema,
 });

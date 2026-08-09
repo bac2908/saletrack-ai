@@ -25,6 +25,7 @@ Sale → Agency → TrackRecord → Dashboard
 
 - Frontend: React 19, React Router 8, TypeScript, Vite, Tailwind CSS
 - Backend: Node.js 24, Express 5, TypeScript, Zod 4
+- AI: OpenAI Responses API with Structured Outputs, persisted cache, rate limiting, and deterministic fallback
 - Security: database-backed sessions, `HttpOnly` cookies, scrypt password hashing, RBAC, Helmet, and login rate limiting
 - Contracts: shared Zod schemas and API types in `packages/contracts`
 - Database: PostgreSQL 18, Prisma ORM 7, `pg` driver adapter
@@ -48,6 +49,8 @@ cp backend/.env.example backend/.env
 ```
 
 On PowerShell, use `Copy-Item backend/.env.example backend/.env` instead.
+
+`OPENAI_API_KEY` is optional. Without it, the AI Insight screen remains demoable through an explicitly labeled local heuristic. With a key, the backend uses the configurable `OPENAI_MODEL` (`gpt-5.6-terra` by default); never expose this key through Vite or frontend environment variables.
 
 3. Start PostgreSQL, apply the committed migrations, and seed demo data:
 
@@ -111,6 +114,8 @@ Adjust hosting for frontend preview as needed (Vite preview or static server).
 - `npm run build` (root): build both workspaces for production.
 - `npm run prisma:deploy --workspace backend`: apply committed PostgreSQL migrations.
 - `npm run smoke:export --workspace backend`: verify authenticated, RBAC-scoped CSV exports against a running API.
+- `npm run smoke:insight --workspace backend`: verify insight RBAC, caching, invalidation, refresh, and fallback against a running API.
+- `npm run smoke:insight-provider --workspace backend`: verify the OpenAI request and Structured Output parser against a local mock server.
 - `cd backend && npm run dev`: run the TypeScript Express server with `tsx watch`.
 - `cd frontend && npm run dev`: run Vite dev server.
 - `cd backend && npm run prisma:seed`: populate demo Vietnamese data.
@@ -125,6 +130,7 @@ The `screenshots/` folder should contain these images for submission:
 - `sales-page.png`
 - `agencies-page.png`
 - `track-records-page.png`
+- `ai-insight.png`
 
 I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capture. If you need to regenerate screenshots locally, follow the instructions in `AI_USAGE.md` and ensure the dev servers are running.
 
@@ -143,6 +149,7 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 - Pipeline: five-stage Kanban with drag-and-drop and accessible status controls, scoped totals, and automatic dashboard refresh.
 - Activity history: attributed audit events for creation, edits, and stage changes plus timestamped business notes.
 - CSV reporting: full authorized exports for Sales, Agencies, and Track Records with search/status/date filters, Excel-compatible UTF-8 output, and spreadsheet-formula protection.
+- Opportunity insights: on-demand OpenAI analysis with structured win probability, priority, risks, and next actions; PostgreSQL cache invalidation, per-user throttling, privacy-safe identifiers, and a transparent local fallback keep the feature reliable and demoable.
 - UX: Vietnamese localization of user-facing text (keeping technical terms where appropriate) and a working "Tìm nhanh" (Dashboard quick-search) that queries the API and deep-links to list pages with `?search=`.
 
 ---
@@ -150,7 +157,6 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 ## Not implemented / Future work
 
 - Automated tests and a CI workflow
-- AI-assisted opportunity insights
 - Production observability, secrets management, and deployment automation
 
 ---

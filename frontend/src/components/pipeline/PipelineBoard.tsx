@@ -1,4 +1,4 @@
-import { Clock3, GripVertical, History } from 'lucide-react';
+import { Clock3, GripVertical, History, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { TRACK_STATUSES, type PipelineData, type TrackRecord, type TrackRecordStatus } from '@saletrack/contracts';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -16,10 +16,18 @@ interface PipelineBoardProps {
   movingId: number | null;
   onMove: (record: TrackRecord, status: TrackRecordStatus) => Promise<void>;
   onOpenActivity: (record: TrackRecord) => void;
+  onOpenInsight: (record: TrackRecord) => void;
   search: string;
 }
 
-export default function PipelineBoard({ data, movingId, onMove, onOpenActivity, search }: PipelineBoardProps) {
+export default function PipelineBoard({
+  data,
+  movingId,
+  onMove,
+  onOpenActivity,
+  onOpenInsight,
+  search,
+}: PipelineBoardProps) {
   const [draggedRecord, setDraggedRecord] = useState<TrackRecord | null>(null);
   const normalizedSearch = search.trim().toLocaleLowerCase('vi');
 
@@ -124,6 +132,15 @@ export default function PipelineBoard({ data, movingId, onMove, onOpenActivity, 
                           </option>
                         ))}
                       </select>
+                      <button
+                        aria-label={`Tạo AI insight cho ${record.customerName}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded border border-surface-line text-text-muted transition hover:border-accent-mint hover:text-accent-mint"
+                        onClick={() => onOpenInsight(record)}
+                        title="AI insight"
+                        type="button"
+                      >
+                        <Sparkles className="h-4 w-4" />
+                      </button>
                       <button
                         aria-label={`Xem lịch sử ${record.customerName}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded border border-surface-line text-text-muted transition hover:border-accent-mint hover:text-accent-mint"

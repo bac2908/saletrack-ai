@@ -279,3 +279,28 @@ With a seeded database and running API, execute the automated export checks from
 ```bash
 npm run smoke:export --workspace backend
 ```
+
+## 14. Generate Opportunity Insight
+
+Method: `POST`
+
+```text
+http://localhost:5000/api/track-records/1/insight
+```
+
+Body (reuse cache when valid):
+
+```json
+{
+  "refresh": false
+}
+```
+
+Set `refresh` to `true` only for an explicit regeneration. Without `OPENAI_API_KEY`, the response remains functional and declares `"source": "HEURISTIC"`. With a key, it declares `"source": "OPENAI"` and includes the configured model.
+
+Run both insight checks from the repository root after building and starting the API against seeded data:
+
+```bash
+npm run smoke:insight-provider --workspace backend
+npm run smoke:insight --workspace backend
+```
