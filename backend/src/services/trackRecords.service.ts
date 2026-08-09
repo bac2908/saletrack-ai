@@ -2,6 +2,7 @@ import {
   TRACK_STATUSES,
   type CreateTrackActivityInput,
   type CreateTrackRecordInput,
+  type TrackRecordExportParams,
   type UpdateTrackRecordInput,
 } from '@saletrack/contracts';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -32,6 +33,25 @@ function ownershipWhere(auth: AuthContext): Prisma.TrackRecordWhereInput {
   return isSalesUser(auth) ? { agency: { saleId: auth.saleId ?? -1 } } : {};
 }
 
+function searchWhere(search: string): Prisma.TrackRecordWhereInput {
+  return search
+    ? {
+        OR: [
+          { customerName: { contains: search, mode: 'insensitive' } },
+          { note: { contains: search, mode: 'insensitive' } },
+          { agency: { name: { contains: search, mode: 'insensitive' } } },
+          { agency: { sale: { name: { contains: search, mode: 'insensitive' } } } },
+        ],
+      }
+    : {};
+}
+
+function nextUtcDay(date: string) {
+  const value = new Date(`${date}T00:00:00.000Z`);
+  value.setUTCDate(value.getUTCDate() + 1);
+  return value;
+}
+
 function toTrackRecordResponse<T extends { expectedRevenue: Prisma.Decimal }>(record: T) {
   return {
     ...record,
@@ -42,18 +62,8 @@ function toTrackRecordResponse<T extends { expectedRevenue: Prisma.Decimal }>(re
 export const trackRecordsService = {
   async findAll(query: PaginationQuery = {}, auth: AuthContext) {
     const pagination = getPaginationParams(query);
-    const searchWhere: Prisma.TrackRecordWhereInput = pagination.search
-      ? {
-          OR: [
-            { customerName: { contains: pagination.search, mode: 'insensitive' } },
-            { note: { contains: pagination.search, mode: 'insensitive' } },
-            { agency: { name: { contains: pagination.search, mode: 'insensitive' } } },
-            { agency: { sale: { name: { contains: pagination.search, mode: 'insensitive' } } } },
-          ],
-        }
-      : {};
     const where: Prisma.TrackRecordWhereInput = {
-      AND: [ownershipWhere(auth), searchWhere],
+      AND: [ownershipWhere(auth), searchWhere(pagination.search)],
     };
 
     const [items, total] = await prisma.$transaction([
@@ -68,6 +78,27 @@ export const trackRecordsService = {
     ]);
 
     return createPaginatedResult(items.map(toTrackRecordResponse), total, pagination);
+  },
+
+  async findForExport(query: TrackRecordExportParams, auth: AuthContext) {
+    const createdAt: Prisma.DateTimeFilter = {
+      ...(query.dateFrom ? { gte: new Date(`${query.dateFrom}T00:00:00.000Z`) } : {}),
+      ...(query.dateTo ? { lt: nextUtcDay(query.dateTo) } : {}),
+    };
+    const records = await prisma.trackRecord.findMany({
+      include: trackRecordInclude,
+      orderBy: { id: 'asc' },
+      where: {
+        AND: [
+          ownershipWhere(auth),
+          searchWhere(query.search),
+          query.status ? { status: query.status } : {},
+          query.dateFrom || query.dateTo ? { createdAt } : {},
+        ],
+      },
+    });
+
+    return records.map(toTrackRecordResponse);
   },
 
   async getPipeline(auth: AuthContext) {

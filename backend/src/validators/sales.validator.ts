@@ -1,9 +1,16 @@
-import { createSaleInputSchema, idParamsSchema, listParamsSchema, updateSaleInputSchema } from '@saletrack/contracts';
+import {
+  createSaleInputSchema,
+  csvSearchParamsSchema,
+  idParamsSchema,
+  listParamsSchema,
+  updateSaleInputSchema,
+} from '@saletrack/contracts';
 import { z } from 'zod';
 
 export const idParamSchema = z.object({ params: idParamsSchema });
 
 export const listSalesSchema = z.object({ query: listParamsSchema });
+export const exportSalesSchema = z.object({ query: csvSearchParamsSchema });
 
 export const createSaleSchema = z.object({ body: createSaleInputSchema });
 

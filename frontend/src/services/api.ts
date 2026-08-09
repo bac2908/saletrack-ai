@@ -39,7 +39,32 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return body?.data ?? body;
 }
 
+export interface DownloadedFile {
+  blob: Blob;
+  filename: string;
+}
+
+async function download(path: string, params?: object): Promise<DownloadedFile> {
+  const response = await fetch(`${API_BASE_URL}${withQuery(path, params)}`, {
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/')) {
+      window.dispatchEvent(new Event('saletrack:unauthorized'));
+    }
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.message ?? 'Không thể tải file');
+  }
+
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const filename = disposition.match(/filename="?([^";]+)"?/i)?.[1] ?? 'saletrack-export.csv';
+
+  return { blob: await response.blob(), filename };
+}
+
 export const api = {
+  download,
   get: <T>(path: string, params?: object) => request<T>(withQuery(path, params)),
   post: <T>(path: string, data: unknown) =>
     request<T>(path, {

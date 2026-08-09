@@ -1,4 +1,4 @@
-import type { CreateSaleInput, UpdateSaleInput } from '@saletrack/contracts';
+import type { CreateSaleInput, CsvSearchParams, UpdateSaleInput } from '@saletrack/contracts';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../config/prisma.js';
 import type { AuthContext } from '../types/auth.js';
@@ -13,21 +13,26 @@ const saleInclude = {
   },
 } satisfies Prisma.SaleInclude;
 
+function saleWhere(search: string, auth: AuthContext): Prisma.SaleWhereInput {
+  const searchWhere: Prisma.SaleWhereInput = search
+    ? {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { phone: { contains: search, mode: 'insensitive' } },
+          { email: { contains: search, mode: 'insensitive' } },
+        ],
+      }
+    : {};
+
+  return {
+    AND: [isSalesUser(auth) ? { id: auth.saleId ?? -1 } : {}, searchWhere],
+  };
+}
+
 export const salesService = {
   async findAll(query: PaginationQuery = {}, auth: AuthContext) {
     const pagination = getPaginationParams(query);
-    const searchWhere: Prisma.SaleWhereInput = pagination.search
-      ? {
-          OR: [
-            { name: { contains: pagination.search, mode: 'insensitive' } },
-            { phone: { contains: pagination.search, mode: 'insensitive' } },
-            { email: { contains: pagination.search, mode: 'insensitive' } },
-          ],
-        }
-      : {};
-    const where: Prisma.SaleWhereInput = {
-      AND: [isSalesUser(auth) ? { id: auth.saleId ?? -1 } : {}, searchWhere],
-    };
+    const where = saleWhere(pagination.search, auth);
 
     const [items, total] = await prisma.$transaction([
       prisma.sale.findMany({
@@ -42,6 +47,13 @@ export const salesService = {
 
     return createPaginatedResult(items, total, pagination);
   },
+
+  findForExport: (query: CsvSearchParams, auth: AuthContext) =>
+    prisma.sale.findMany({
+      include: saleInclude,
+      orderBy: { id: 'asc' },
+      where: saleWhere(query.search, auth),
+    }),
 
   create: (data: CreateSaleInput) =>
     prisma.sale.create({

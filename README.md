@@ -110,6 +110,7 @@ Adjust hosting for frontend preview as needed (Vite preview or static server).
 - `npm run format` (root): format supported project files with Prettier.
 - `npm run build` (root): build both workspaces for production.
 - `npm run prisma:deploy --workspace backend`: apply committed PostgreSQL migrations.
+- `npm run smoke:export --workspace backend`: verify authenticated, RBAC-scoped CSV exports against a running API.
 - `cd backend && npm run dev`: run the TypeScript Express server with `tsx watch`.
 - `cd frontend && npm run dev`: run Vite dev server.
 - `cd backend && npm run prisma:seed`: populate demo Vietnamese data.
@@ -141,6 +142,7 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 - Frontend: React pages for Dashboard, Sales, Agencies, Track Records; components, hooks, and services connecting to the API.
 - Pipeline: five-stage Kanban with drag-and-drop and accessible status controls, scoped totals, and automatic dashboard refresh.
 - Activity history: attributed audit events for creation, edits, and stage changes plus timestamped business notes.
+- CSV reporting: full authorized exports for Sales, Agencies, and Track Records with search/status/date filters, Excel-compatible UTF-8 output, and spreadsheet-formula protection.
 - UX: Vietnamese localization of user-facing text (keeping technical terms where appropriate) and a working "Tìm nhanh" (Dashboard quick-search) that queries the API and deep-links to list pages with `?search=`.
 
 ---
@@ -148,7 +150,7 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 ## Not implemented / Future work
 
 - Automated tests and a CI workflow
-- CSV export and AI-assisted opportunity insights
+- AI-assisted opportunity insights
 - Production observability, secrets management, and deployment automation
 
 ---

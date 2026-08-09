@@ -1,6 +1,9 @@
 import { ArrowRight, BrainCircuit, Building2, Database, Download, MoreHorizontal, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { useDashboard } from '../hooks/useDashboard';
+import { trackRecordsService } from '../services/trackRecordsService';
+import { saveDownloadedFile } from '../utils/downloadFile';
 import { formatCompactCurrency } from '../utils/formatCompactCurrency';
 import { formatCurrency } from '../utils/formatCurrency';
 
@@ -51,6 +54,8 @@ function percent(part: number, total: number) {
 
 export default function Dashboard() {
   const { dashboard, error, loading } = useDashboard();
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const totalTrackRecords = dashboard?.totalTrackRecords ?? 0;
   const stats = dashboard?.trackRecordsByStatus;
   const closed = stats?.CLOSED ?? 0;
@@ -61,6 +66,18 @@ export default function Dashboard() {
   const closedPercent = percent(closed, totalTrackRecords);
   const pipelinePercent = percent(openPipeline, totalTrackRecords);
   const lostPercent = percent(lost, totalTrackRecords);
+
+  async function handleExport() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      saveDownloadedFile(await trackRecordsService.exportCsv());
+    } catch (exportFailure) {
+      setExportError(exportFailure instanceof Error ? exportFailure.message : 'Không thể xuất báo cáo');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <main className="min-h-[calc(100vh-5rem)] overflow-y-auto bg-background px-10 py-12">
@@ -76,12 +93,16 @@ export default function Dashboard() {
           </div>
           <button
             className="inline-flex h-12 items-center gap-4 rounded border border-accent-mint bg-surface px-8 font-mono text-sm uppercase tracking-[0.18em] text-text-muted transition hover:bg-accent-mint hover:text-background"
+            disabled={exporting}
+            onClick={handleExport}
             type="button"
           >
             <Download className="h-5 w-5" />
-            Xuất báo cáo
+            {exporting ? 'Đang xuất...' : 'Xuất báo cáo'}
           </button>
         </section>
+
+        {exportError ? <p className="mb-6 text-sm text-danger-soft">{exportError}</p> : null}
 
         <section className="mb-8 grid gap-8 md:grid-cols-3">
           <MetricCard

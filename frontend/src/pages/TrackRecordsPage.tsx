@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import ActionButtons from '../components/ui/ActionButtons';
 import AccountMenu from '../components/auth/AccountMenu';
+import ExportTrackRecordsModal from '../components/export/ExportTrackRecordsModal';
 import ActivityTimelineModal from '../components/pipeline/ActivityTimelineModal';
 import PipelineBoard from '../components/pipeline/PipelineBoard';
 import Button from '../components/ui/Button';
@@ -85,6 +86,7 @@ export default function TrackRecordsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deletingRecord, setDeletingRecord] = useState<TrackRecord | null>(null);
   const [editingRecord, setEditingRecord] = useState<TrackRecord | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
   const [form, setForm] = useState<TrackRecordPayload>(initialForm);
   const [page, setPage] = useState(1);
   const [pipeline, setPipeline] = useState<PipelineData | null>(null);
@@ -254,6 +256,7 @@ export default function TrackRecordsPage() {
             <AccountMenu compact />
             <button
               className="inline-flex h-12 items-center gap-3 rounded border border-surface-line bg-surface px-6 font-mono text-sm uppercase tracking-[0.16em] text-text-strong transition hover:border-accent-mint"
+              onClick={() => setExportOpen(true)}
               type="button"
             >
               <Download className="h-5 w-5" />
@@ -514,6 +517,7 @@ export default function TrackRecordsPage() {
         </form>
       </Modal>
       <ActivityTimelineModal onClose={() => setActivityRecord(null)} record={activityRecord} />
+      <ExportTrackRecordsModal initialSearch={search} onClose={() => setExportOpen(false)} open={exportOpen} />
       <ConfirmDialog
         description={deletingRecord ? `Bạn chắc chắn muốn xóa track record của ${deletingRecord.customerName}?` : ''}
         loading={deleting}

@@ -9,6 +9,7 @@ flowchart LR
   Client --> API
   API --> Security[Helmet, rate limit, session auth and RBAC]
   Security --> Validation[Request and environment validation]
+  Validation --> Export[Scoped CSV reporting]
   API --> Services[Domain services]
   Services --> Audit[Pipeline transitions and activity audit]
   Services --> Prisma[Prisma 7 Client]
@@ -35,3 +36,7 @@ Authorization is enforced twice: route middleware controls role-level actions, w
 The pipeline endpoint groups every authorized TrackRecord into the five domain stages. Stage changes use the normal update endpoint, so table edits, the Kanban dropdown, and drag-and-drop all follow the same validation and authorization path.
 
 TrackRecord mutations and their audit event are written in one PostgreSQL transaction. `TrackActivity` stores event type, optional status transition, actor, message, and timestamp. Deleting a TrackRecord cascades to its history; deleting a User preserves the business history and clears only the actor relation.
+
+## Reporting exports
+
+CSV routes reuse the same service-level ownership predicates as the paginated screens, but do not paginate the authorized result. Shared contracts validate search, status, and date-range filters before queries reach Prisma. The serializer emits Excel-compatible UTF-8 files, applies RFC 4180 quoting, neutralizes spreadsheet formulas, and prevents caching of exported business data.

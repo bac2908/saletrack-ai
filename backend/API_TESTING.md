@@ -263,3 +263,19 @@ DELETE http://localhost:5000/api/sales/1
 ```
 
 Note: deleting a Sale also removes its Agencies and related TrackRecords. Deleting an Agency also removes its TrackRecords.
+
+## 13. Export CSV
+
+All export requests require a valid session cookie. They return the complete authorized result rather than only one list page.
+
+```text
+GET http://localhost:5000/api/sales/export?search=Nguyễn
+GET http://localhost:5000/api/agencies/export?search=TP.HCM
+GET http://localhost:5000/api/track-records/export?status=POTENTIAL&dateFrom=2026-01-01&dateTo=2026-12-31
+```
+
+With a seeded database and running API, execute the automated export checks from the repository root:
+
+```bash
+npm run smoke:export --workspace backend
+```

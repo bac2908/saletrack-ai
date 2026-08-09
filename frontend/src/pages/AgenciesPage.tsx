@@ -33,6 +33,7 @@ import { agenciesService, type AgencyPayload } from '../services/agenciesService
 import { salesService } from '../services/salesService';
 import type { Agency } from '../types/agency';
 import type { Sale } from '../types/sale';
+import { saveDownloadedFile } from '../utils/downloadFile';
 
 const pageSize = 8;
 
@@ -51,6 +52,8 @@ export default function AgenciesPage() {
   const [deleting, setDeleting] = useState(false);
   const [deletingAgency, setDeletingAgency] = useState<Agency | null>(null);
   const [editingAgency, setEditingAgency] = useState<Agency | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [form, setForm] = useState<AgencyPayload>(initialForm);
   const [page, setPage] = useState(1);
   const [sales, setSales] = useState<Sale[]>([]);
@@ -86,6 +89,18 @@ export default function AgenciesPage() {
   async function refreshCoverage() {
     const result = await agenciesService.getAll({ limit: 100 });
     setCoverageCount(new Set(result.items.map((agency) => agency.area)).size);
+  }
+
+  async function handleExport() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      saveDownloadedFile(await agenciesService.exportCsv({ search }));
+    } catch (exportFailure) {
+      setExportError(exportFailure instanceof Error ? exportFailure.message : 'Không thể xuất đại lý');
+    } finally {
+      setExporting(false);
+    }
   }
 
   function openCreateAgency() {
@@ -247,12 +262,21 @@ export default function AgenciesPage() {
                 <SortAsc className="h-4 w-4" />
                 Sắp xếp
               </button>
-              <button className="inline-flex h-10 items-center gap-3 border border-surface-line px-4 font-mono text-sm text-text-muted">
+              <button
+                className="inline-flex h-10 items-center gap-3 border border-surface-line px-4 font-mono text-sm text-text-muted transition hover:border-accent-mint disabled:opacity-50"
+                disabled={exporting}
+                onClick={handleExport}
+                type="button"
+              >
                 <Download className="h-4 w-4" />
-                Xuất
+                {exporting ? 'Đang xuất...' : 'Xuất'}
               </button>
             </div>
           </div>
+
+          {exportError ? (
+            <p className="border-b border-surface-line px-8 py-3 text-sm text-danger-soft">{exportError}</p>
+          ) : null}
 
           <div className="overflow-x-auto">
             <table className="min-w-[780px] w-full border-collapse text-left">

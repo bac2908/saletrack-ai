@@ -69,6 +69,21 @@ export const listParamsSchema = z.strictObject({
   search: z.string().trim().max(100).default(''),
 });
 
+export const csvSearchParamsSchema = z.strictObject({
+  search: z.string().trim().max(100).default(''),
+});
+
+export const trackRecordExportParamsSchema = csvSearchParamsSchema
+  .extend({
+    dateFrom: z.iso.date().optional(),
+    dateTo: z.iso.date().optional(),
+    status: trackStatusSchema.optional(),
+  })
+  .refine((value) => !value.dateFrom || !value.dateTo || value.dateFrom <= value.dateTo, {
+    message: 'dateFrom must be before or equal to dateTo',
+    path: ['dateTo'],
+  });
+
 export type SaleStatus = z.infer<typeof saleStatusSchema>;
 export type TrackRecordStatus = z.infer<typeof trackStatusSchema>;
 export type TrackActivityType = z.infer<typeof trackActivityTypeSchema>;
@@ -81,6 +96,8 @@ export type UpdateAgencyInput = z.infer<typeof updateAgencyInputSchema>;
 export type CreateTrackRecordInput = z.infer<typeof createTrackRecordInputSchema>;
 export type UpdateTrackRecordInput = z.infer<typeof updateTrackRecordInputSchema>;
 export type CreateTrackActivityInput = z.infer<typeof createTrackActivityInputSchema>;
+export type CsvSearchParams = z.infer<typeof csvSearchParamsSchema>;
+export type TrackRecordExportParams = z.infer<typeof trackRecordExportParamsSchema>;
 
 export interface ApiResponse<T> {
   success: true;

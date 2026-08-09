@@ -4,6 +4,7 @@ import type {
   CreateTrackRecordInput,
   PipelineData,
   TrackActivity,
+  TrackRecordExportParams,
   UpdateTrackRecordInput,
 } from '@saletrack/contracts';
 import type { TrackRecord } from '../types/trackRecord';
@@ -12,6 +13,7 @@ import type { ListParams, PaginatedResult } from '../types/api';
 export type TrackRecordPayload = CreateTrackRecordInput;
 
 export const trackRecordsService = {
+  exportCsv: (params?: Partial<TrackRecordExportParams>) => api.download('/track-records/export', params),
   getAll: (params?: ListParams) => api.get<PaginatedResult<TrackRecord>>('/track-records', params),
   getPipeline: () => api.get<PipelineData>('/track-records/pipeline'),
   getById: (id: number) => api.get<TrackRecord>(`/track-records/${id}`),

@@ -3,6 +3,7 @@ import {
   createTrackRecordInputSchema,
   idParamsSchema,
   listParamsSchema,
+  trackRecordExportParamsSchema,
   updateTrackRecordInputSchema,
 } from '@saletrack/contracts';
 import { z } from 'zod';
@@ -10,6 +11,7 @@ import { z } from 'zod';
 export const idParamSchema = z.object({ params: idParamsSchema });
 
 export const listTrackRecordsSchema = z.object({ query: listParamsSchema });
+export const exportTrackRecordsSchema = z.object({ query: trackRecordExportParamsSchema });
 
 export const createTrackRecordSchema = z.object({ body: createTrackRecordInputSchema });
 

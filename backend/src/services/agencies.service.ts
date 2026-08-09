@@ -1,4 +1,4 @@
-import type { CreateAgencyInput, UpdateAgencyInput } from '@saletrack/contracts';
+import type { CreateAgencyInput, CsvSearchParams, UpdateAgencyInput } from '@saletrack/contracts';
 import type { Prisma } from '../generated/prisma/client.js';
 import { prisma } from '../config/prisma.js';
 import type { AuthContext } from '../types/auth.js';
@@ -13,22 +13,27 @@ const agencyInclude = {
   },
 } satisfies Prisma.AgencyInclude;
 
+function agencyWhere(search: string, auth: AuthContext): Prisma.AgencyWhereInput {
+  const searchWhere: Prisma.AgencyWhereInput = search
+    ? {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { address: { contains: search, mode: 'insensitive' } },
+          { area: { contains: search, mode: 'insensitive' } },
+          { sale: { name: { contains: search, mode: 'insensitive' } } },
+        ],
+      }
+    : {};
+
+  return {
+    AND: [isSalesUser(auth) ? { saleId: auth.saleId ?? -1 } : {}, searchWhere],
+  };
+}
+
 export const agenciesService = {
   async findAll(query: PaginationQuery = {}, auth: AuthContext) {
     const pagination = getPaginationParams(query);
-    const searchWhere: Prisma.AgencyWhereInput = pagination.search
-      ? {
-          OR: [
-            { name: { contains: pagination.search, mode: 'insensitive' } },
-            { address: { contains: pagination.search, mode: 'insensitive' } },
-            { area: { contains: pagination.search, mode: 'insensitive' } },
-            { sale: { name: { contains: pagination.search, mode: 'insensitive' } } },
-          ],
-        }
-      : {};
-    const where: Prisma.AgencyWhereInput = {
-      AND: [isSalesUser(auth) ? { saleId: auth.saleId ?? -1 } : {}, searchWhere],
-    };
+    const where = agencyWhere(pagination.search, auth);
 
     const [items, total] = await prisma.$transaction([
       prisma.agency.findMany({
@@ -43,6 +48,13 @@ export const agenciesService = {
 
     return createPaginatedResult(items, total, pagination);
   },
+
+  findForExport: (query: CsvSearchParams, auth: AuthContext) =>
+    prisma.agency.findMany({
+      include: agencyInclude,
+      orderBy: { id: 'asc' },
+      where: agencyWhere(query.search, auth),
+    }),
 
   async create(data: CreateAgencyInput) {
     const sale = await prisma.sale.findUnique({

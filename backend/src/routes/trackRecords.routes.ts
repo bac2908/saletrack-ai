@@ -3,6 +3,7 @@ import {
   createTrackActivity,
   createTrackRecord,
   deleteTrackRecord,
+  exportTrackRecords,
   getPipeline,
   getTrackActivities,
   getTrackRecordById,
@@ -13,6 +14,7 @@ import { validateRequest } from '../middlewares/validateRequest.js';
 import {
   createTrackActivitySchema,
   createTrackRecordSchema,
+  exportTrackRecordsSchema,
   idParamSchema,
   listTrackRecordsSchema,
   updateTrackRecordSchema,
@@ -21,6 +23,7 @@ import {
 const router = Router();
 
 router.get('/pipeline', getPipeline);
+router.get('/export', validateRequest(exportTrackRecordsSchema), exportTrackRecords);
 router.get('/', validateRequest(listTrackRecordsSchema), getTrackRecords);
 router.post('/', validateRequest(createTrackRecordSchema), createTrackRecord);
 router.get('/:id/activities', validateRequest(idParamSchema), getTrackActivities);

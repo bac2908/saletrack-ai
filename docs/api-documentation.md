@@ -40,9 +40,18 @@ Unauthorized resource IDs return `404` to avoid disclosing whether another user'
 - `GET`, `POST /sales`; `GET`, `PUT`, `DELETE /sales/:id`
 - `GET`, `POST /agencies`; `GET`, `PUT`, `DELETE /agencies/:id`
 - `GET`, `POST /track-records`; `GET`, `PUT`, `DELETE /track-records/:id`
+- `GET /sales/export` exports every authorized Sale matching optional `search`.
+- `GET /agencies/export` exports every authorized Agency matching optional `search`.
+- `GET /track-records/export` exports every authorized TrackRecord matching optional `search`, `status`, `dateFrom`, and `dateTo` filters.
 - `GET /track-records/pipeline` returns authorized records grouped by stage with count and expected-revenue totals.
 - `GET /track-records/:id/activities` returns the newest activity first.
 - `POST /track-records/:id/activities` adds a business note with body `{ "message": "..." }`.
 - `GET /dashboard/stats`
 
 List endpoints accept `page`, `limit` (maximum 100), and `search` query parameters.
+
+## CSV exports
+
+Export endpoints intentionally ignore list pagination and return the complete result within the authenticated user's RBAC/ownership scope. Track-record dates use inclusive `YYYY-MM-DD` boundaries in UTC; if both are present, `dateFrom` must not be after `dateTo`.
+
+Successful responses use `text/csv; charset=utf-8`, include a UTF-8 BOM and RFC 4180-compatible escaping, set `Content-Disposition` to a dated filename, and set `Cache-Control: no-store`. Cell values beginning with spreadsheet formula characters are prefixed with an apostrophe to prevent CSV formula injection. Browser CORS exposes `Content-Disposition` so the frontend can preserve the server filename.

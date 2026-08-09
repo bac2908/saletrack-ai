@@ -1,4 +1,4 @@
-import { BarChart3, Plus, Search, TrendingDown, TrendingUp, Users } from 'lucide-react';
+import { BarChart3, Download, Plus, Search, TrendingDown, TrendingUp, Users } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -17,6 +17,7 @@ import { useSales } from '../hooks/useSales';
 import { salesService, type SalePayload } from '../services/salesService';
 import type { Sale } from '../types/sale';
 import { formatDate } from '../utils/formatDate';
+import { saveDownloadedFile } from '../utils/downloadFile';
 
 const pageSize = 8;
 
@@ -79,6 +80,8 @@ export default function SalesPage() {
   const [deleting, setDeleting] = useState(false);
   const [deletingSale, setDeletingSale] = useState<Sale | null>(null);
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [form, setForm] = useState<SalePayload>(initialForm);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState(searchFromUrl);
@@ -103,6 +106,18 @@ export default function SalesPage() {
     setForm(initialForm);
     setSubmitError(null);
     setCreateOpen(true);
+  }
+
+  async function handleExport() {
+    setExporting(true);
+    setExportError(null);
+    try {
+      saveDownloadedFile(await salesService.exportCsv({ search }));
+    } catch (exportFailure) {
+      setExportError(exportFailure instanceof Error ? exportFailure.message : 'Không thể xuất Sale');
+    } finally {
+      setExporting(false);
+    }
   }
 
   function openEditSale(sale: Sale) {
@@ -175,6 +190,15 @@ export default function SalesPage() {
           <div className="flex flex-wrap items-center gap-4">
             <ThemeToggle />
             <AccountMenu compact />
+            <button
+              className="inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded border border-surface-line bg-surface px-6 font-mono text-sm uppercase tracking-[0.14em] text-text-strong transition hover:border-accent-mint disabled:opacity-50"
+              disabled={exporting}
+              onClick={handleExport}
+              type="button"
+            >
+              <Download className="h-5 w-5" />
+              {exporting ? 'Đang xuất...' : 'Xuất CSV'}
+            </button>
             {canManageSales ? (
               <button
                 className="inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded border border-accent-mint bg-surface px-8 font-mono text-sm uppercase tracking-[0.18em] text-text-strong transition hover:bg-accent-mint hover:text-background"
@@ -187,6 +211,8 @@ export default function SalesPage() {
             ) : null}
           </div>
         </section>
+
+        {exportError ? <p className="mb-6 text-sm text-danger-soft">{exportError}</p> : null}
 
         <section className="mb-14 grid gap-8 xl:grid-cols-3">
           <MetricCard

@@ -29,3 +29,10 @@ SaleTrackAI is structured as a full-stack TypeScript application.
 - Decimal monetary values
 - Indexed foreign keys and pipeline status fields
 - Database-level cascade deletes
+
+## Portfolio Features
+
+- Session authentication with role-based and ownership-based authorization
+- Five-stage opportunity pipeline with attributed activity history
+- Scoped Dashboard metrics and reusable search flows
+- Secure CSV reporting for Sales, Agencies, and Track Records

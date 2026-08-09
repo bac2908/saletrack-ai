@@ -17,6 +17,7 @@ app.use(helmet());
 app.use(
   cors({
     credentials: true,
+    exposedHeaders: ['Content-Disposition'],
     origin: env.CORS_ORIGINS,
   }),
 );
