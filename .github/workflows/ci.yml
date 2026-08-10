@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify and integration test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: saletrack_ci
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saletrack_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      API_BASE_URL: http://127.0.0.1:5000/api
+      CORS_ORIGIN: http://127.0.0.1:5173
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/saletrack_ci?schema=public
+      NODE_ENV: test
+      OPENAI_API_KEY: ''
+      PORT: 5000
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Run static checks, builds, and unit tests
+        run: npm run verify
+
+      - name: Apply database migrations and seed demo fixtures
+        run: |
+          npm run prisma:deploy --workspace backend
+          npm run prisma:seed --workspace backend
+
+      - name: Run API integration suite
+        shell: bash
+        run: |
+          npm start --workspace backend > backend-ci.log 2>&1 &
+          api_pid=$!
+          cleanup() {
+            kill "$api_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          ready=0
+          for attempt in {1..30}; do
+            if curl --silent --fail "$API_BASE_URL/health" > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$ready" -ne 1 ]; then
+            echo "API did not become healthy"
+            cat backend-ci.log
+            exit 1
+          fi
+
+          npm run test:integration --workspace backend
+
+      - name: Upload backend log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-ci-log
+          path: backend-ci.log
+          if-no-files-found: ignore
+          retention-days: 7

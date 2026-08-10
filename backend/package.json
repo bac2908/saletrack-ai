@@ -13,6 +13,7 @@
     "smoke:insight": "node scripts/insight-smoke.mjs",
     "smoke:insight-provider": "node scripts/insight-provider-smoke.mjs",
     "smoke:pipeline": "node scripts/pipeline-smoke.mjs",
+    "test:integration": "npm run smoke:insight-provider && npm run smoke:auth && npm run smoke:export && npm run smoke:insight && npm run smoke:pipeline",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

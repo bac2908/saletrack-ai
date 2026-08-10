@@ -1,5 +1,7 @@
 # SaleTrack AI
 
+[![CI](https://github.com/bac2908/saletrack-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/bac2908/saletrack-ai/actions/workflows/ci.yml)
+
 SaleTrack AI is a demo sales-management application implementing the flow:
 
 Sale → Agency → TrackRecord → Dashboard
@@ -108,6 +110,9 @@ Adjust hosting for frontend preview as needed (Vite preview or static server).
 
 - `npm run dev` (root): run frontend & backend concurrently for development.
 - `npm run check` (root): run formatting checks, ESLint, TypeScript checks, and production builds.
+- `npm test` (root): build the test targets and run deterministic unit tests with Node.js 24.
+- `npm run test:integration` (root): run the authenticated API smoke suite against a migrated, seeded database and running backend.
+- `npm run verify` (root): run the complete local static-quality gate and unit tests.
 - `npm run typecheck` (root): type-check both workspaces without emitting files.
 - `npm run lint` (root): lint backend and frontend TypeScript sources.
 - `npm run format` (root): format supported project files with Prettier.
@@ -150,14 +155,16 @@ I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capt
 - Activity history: attributed audit events for creation, edits, and stage changes plus timestamped business notes.
 - CSV reporting: full authorized exports for Sales, Agencies, and Track Records with search/status/date filters, Excel-compatible UTF-8 output, and spreadsheet-formula protection.
 - Opportunity insights: on-demand OpenAI analysis with structured win probability, priority, risks, and next actions; PostgreSQL cache invalidation, per-user throttling, privacy-safe identifiers, and a transparent local fallback keep the feature reliable and demoable.
+- Quality engineering: Node.js unit tests plus PostgreSQL-backed API integration tests run automatically in GitHub Actions on pushes and pull requests.
 - UX: Vietnamese localization of user-facing text (keeping technical terms where appropriate) and a working "Tìm nhanh" (Dashboard quick-search) that queries the API and deep-links to list pages with `?search=`.
 
 ---
 
 ## Not implemented / Future work
 
-- Automated tests and a CI workflow
 - Production observability, secrets management, and deployment automation
+
+See [`docs/testing.md`](docs/testing.md) for the test strategy, local commands, and CI design.
 
 ---
 
@@ -169,7 +176,7 @@ I used a coding assistant to accelerate schema design, generate code snippets (A
 
 ## Contact / notes
 
-If you need me to (A) commit and open a PR with documentation changes, (B) run screenshot capture on this environment (requires running servers + Playwright), or (C) add automated tests and CI — tell me which and I will proceed.
+The next portfolio step is to add reproducible screenshots and a short reviewer-friendly demo walkthrough.
 
 ---
 

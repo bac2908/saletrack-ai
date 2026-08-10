@@ -15,10 +15,13 @@ export const insightSourceSchema = z.enum(INSIGHT_SOURCES);
 export const userRoleSchema = z.enum(USER_ROLES);
 
 export const loginInputSchema = z.strictObject({
-  email: z
-    .email()
-    .max(254)
-    .transform((value) => value.trim().toLowerCase()),
+  email: z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim() : value),
+    z
+      .email()
+      .max(254)
+      .transform((value) => value.toLowerCase()),
+  ),
   password: z.string().min(8).max(128),
 });
 

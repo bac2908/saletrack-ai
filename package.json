@@ -20,7 +20,11 @@
     "lint": "eslint \"backend/**/*.ts\" \"frontend/**/*.{ts,tsx}\" \"packages/**/*.ts\"",
     "lint:fix": "npm run lint -- --fix",
     "postinstall": "npm run build --workspace @saletrack/contracts",
-    "typecheck": "npm run typecheck --workspace @saletrack/contracts && npm run typecheck --workspace frontend && npm run typecheck --workspace backend"
+    "test": "npm run test:unit",
+    "test:integration": "npm run test:integration --workspace backend",
+    "test:unit": "npm run build --workspace @saletrack/contracts && npm run build --workspace backend && node --test packages/contracts/tests/contracts.test.mjs backend/tests/csv.test.mjs backend/tests/opportunity-insight.test.mjs",
+    "typecheck": "npm run typecheck --workspace @saletrack/contracts && npm run typecheck --workspace frontend && npm run typecheck --workspace backend",
+    "verify": "npm run check && npm test"
   },
   "workspaces": [
     "packages/contracts",
