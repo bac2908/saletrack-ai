@@ -36,6 +36,35 @@ Sale → Agency → TrackRecord → Dashboard
 
 ## Quickstart (development)
 
+### Docker (easiest)
+
+Docker Compose runs the React frontend, Express API, and PostgreSQL database together. On the first start, committed migrations are applied and demo data is loaded only when the database is empty.
+
+```bash
+docker compose up --build -d
+```
+
+Open http://localhost:8080 and sign in with `admin@saletrack.ai` / `Demo@12345`.
+
+Useful commands:
+
+```bash
+# Follow application logs
+docker compose logs -f backend frontend
+
+# Stop the application while keeping database data
+docker compose down
+
+# Rebuild after source changes
+docker compose up --build -d
+```
+
+AI insights use the local deterministic fallback by default. To enable OpenAI insights, set `OPENAI_API_KEY` in the shell before running Compose. The Docker setup is intended for local/demo use over HTTP; deploy behind HTTPS and use production cookie settings for a public environment.
+
+To completely reset the local demo database, run `docker compose down -v`. This permanently removes the Compose database volume and all data stored in it.
+
+### Run from Node.js
+
 Prerequisites: Node.js 24 LTS, npm 11, and PostgreSQL. Docker Compose is the quickest local database option. The expected Node versions are declared in `.nvmrc` and `package.json`.
 
 1. Install dependencies (root):
@@ -129,21 +158,31 @@ Adjust hosting for frontend preview as needed (Vite preview or static server).
 
 ## Screenshots
 
-The `screenshots/` folder should contain these images for submission:
+The canonical portfolio set is being refreshed from the current authenticated build:
 
 - `dashboard.png`
-- `sales-page.png`
-- `agencies-page.png`
-- `track-records-page.png`
+- `pipeline.png`
 - `ai-insight.png`
+- `activity-history.png`
+- `export-modal.png`
+- `sales-scope.png`
 
-I provide a small Playwright script in `AI_USAGE.md` to automate screenshot capture. If you need to regenerate screenshots locally, follow the instructions in `AI_USAGE.md` and ensure the dev servers are running.
+Use the exact capture states, privacy checklist, viewport, and filenames in [`screenshots/README.md`](screenshots/README.md). Existing QA images in that directory predate the authentication/pipeline/AI modernization and should not be used as the final portfolio gallery.
+
+---
+
+## Portfolio & reviewer material
+
+- [`docs/portfolio.md`](docs/portfolio.md): copy-ready English/Vietnamese CV bullets, repository description, interview pitch, trade-offs, and limitations.
+- [`docs/demo-script.md`](docs/demo-script.md): 60–90 second video flow and a 3–5 minute technical walkthrough.
+- [`docs/testing.md`](docs/testing.md): unit/integration strategy and the PostgreSQL-backed CI quality gate.
+- [`AI_USAGE.md`](AI_USAGE.md): transparent record of AI-assisted development, validation, mistakes, and safeguards.
 
 ---
 
 ## What I implemented (summary)
 
-- Data models: `Sale`, `Agency`, `TrackRecord` (Prisma schema).
+- Data models: `Sale`, `Agency`, `TrackRecord`, `User`, `Session`, `TrackActivity`, and `OpportunityInsight` with indexed relations and lifecycle rules.
 - Seed: Vietnamese demo data (Sales, Agencies, TrackRecords) for pagination and dashboard metrics.
 - Backend: Express 5 REST API with CRUD, case-insensitive search, validated pagination, centralized errors, CORS allowlist, and graceful shutdown.
 - Authentication: database-backed sessions with hashed tokens, secure cookie attributes, scrypt password hashing, login throttling, and logout invalidation.
@@ -170,16 +209,13 @@ See [`docs/testing.md`](docs/testing.md) for the test strategy, local commands, 
 
 ## How AI was used
 
-I used a coding assistant to accelerate schema design, generate code snippets (API scaffolding, React components), plan UI localization, and prepare documentation. See `AI_USAGE.md` for a full record of prompts used, what the AI helped with, and any manual fixes applied.
+AI was used for repository analysis, implementation assistance, test design, and documentation. Outputs were constrained by shared schemas and checked through static analysis, builds, unit tests, PostgreSQL integration tests, and review against the current source. See [`AI_USAGE.md`](AI_USAGE.md) for scope, representative instructions, concrete mistakes, and safeguards.
 
 ---
 
-## Contact / notes
+## Reviewer checklist
 
-The next portfolio step is to add reproducible screenshots and a short reviewer-friendly demo walkthrough.
-
----
-
-## Candidate notes for reviewers
-
-This submission implements the requested CRUD and Dashboard flows and includes UI localization and a working quick-search. The candidate should be prepared to explain the requirement analysis, data-model decisions, how AI was used (prompts and scope), bugs encountered and how they were fixed, and proposed improvements if more time is available. Full details and prompt history are recorded in `AI_USAGE.md`.
+- Start with the seeded Admin account and follow the short flow in [`docs/demo-script.md`](docs/demo-script.md).
+- Compare Admin and Sales accounts to verify ownership-scoped totals, lists, exports, and insights.
+- Run `npm run verify` for static checks/builds/unit tests; use [`docs/testing.md`](docs/testing.md) for the PostgreSQL integration setup.
+- Review [`docs/architecture.md`](docs/architecture.md) and [`docs/ai-insights.md`](docs/ai-insights.md) for security boundaries and AI reliability choices.

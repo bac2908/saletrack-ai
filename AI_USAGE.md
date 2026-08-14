@@ -1,244 +1,120 @@
-% AI_USAGE — SaleTrack AI
+# AI Usage — SaleTrack AI
 
-Mục đích: file này trình bày cách ứng viên đã sử dụng AI trong quá trình phát triển SaleTrack AI, những phần AI hỗ trợ, các prompt quan trọng (đã tùy chỉnh cho dự án), các lỗi do AI sinh ra và cách debug. Tài liệu viết bằng tiếng Việt, rõ ràng để nhà tuyển dụng nắm được quy trình tư duy kỹ thuật và cách kiểm soát AI.
+Tài liệu này mô tả trung thực cách AI được sử dụng để hiện đại hóa SaleTrack AI, cách các đề xuất được kiểm chứng và những giới hạn còn lại. AI đóng vai trò trợ lý phân tích và lập trình; quyết định phạm vi được chia thành từng bước nhỏ, sau mỗi bước đều có build, test hoặc kiểm tra giao diện phù hợp.
 
-Tóm tắt: tôi sử dụng trợ lý AI để tăng tốc phân tích yêu cầu, scaffolding backend và hỗ trợ viết/việt hóa frontend. Mọi output do AI đề xuất được tôi rà tay, hiệu chỉnh và test trước khi đưa vào codebase.
+## 1. Công cụ và phạm vi sử dụng
 
----
+- ChatGPT/Codex: đọc repository, phân tích khoảng cách kỹ thuật, đề xuất thứ tự nâng cấp, chỉnh sửa code và tài liệu.
+- OpenAI Responses API: tính năng của chính sản phẩm, dùng Structured Outputs để tạo insight cơ hội bán hàng theo schema cố định.
+- AI không được dùng để sinh dữ liệu khách hàng thật. Repository chỉ chứa dữ liệu demo do seed tạo ra.
+- API key không xuất hiện ở frontend, source code, screenshot hoặc tài liệu; CI luôn chạy với `OPENAI_API_KEY` rỗng.
 
-## 1) Công cụ AI đã dùng
+## 2. Những phần AI đã hỗ trợ
 
-- ChatGPT: phân tích đề bài, chia nhỏ tác vụ, tạo prompt, gợi ý cấu trúc code, đề xuất fix.
-- OpenAI Codex (VS Code): hỗ trợ generate/complete code snippets, refactor nhanh các component và controller.
-- Google Stitch: nguồn ý tưởng layout ban đầu (được chuyển thành React components sau đó).
+### Phân tích và hiện đại hóa kiến trúc
 
-Ghi chú: AI được dùng như công cụ tăng tốc — tôi chịu trách nhiệm kiểm tra, chỉnh sửa, chạy build/test và đảm bảo tính đúng đắn.
+- Chuyển dự án thành TypeScript monorepo gồm `frontend`, `backend` và `packages/contracts`.
+- Chuẩn hóa Node.js 24, React 19, Express 5, Zod 4, Prisma 7 và PostgreSQL 18.
+- Tách route, controller, service, validation, database access và shared API contracts.
 
----
+### Authentication, authorization và security
 
-## 2) AI được dùng cho phần nào trong project (cụ thể)
+- Bổ sung session lưu trong PostgreSQL, cookie `HttpOnly`, scrypt password hashing và logout invalidation.
+- Thiết kế ba role `ADMIN`, `MANAGER`, `SALES` và ownership filtering ở service layer.
+- Bổ sung Helmet, login throttling, CORS allowlist và request/environment validation.
 
-2.1 Phân tích yêu cầu
+### Nghiệp vụ và UX
 
-- Dùng ChatGPT để tách yêu cầu thành các phần nhỏ, xác định 3 entity chính (`Sale`, `Agency`, `TrackRecord`) và 4 trang cần demo (Dashboard, Sales, Agencies, Track Records).
+- Pipeline năm giai đoạn, chuyển trạng thái bằng drag-and-drop hoặc select có khả năng truy cập bằng bàn phím.
+- Activity history có actor, timestamp, status transition và business note.
+- CSV reporting theo quyền truy cập, có search/status/date filter và bảo vệ spreadsheet formula injection.
+- Giao diện tiếng Việt, quick search và responsive layout.
 
-2.2 Thiết kế dữ liệu
+### AI Opportunity Insight
 
-- AI đề xuất Prisma models ban đầu; tôi chỉnh lại và xác nhận khóa liên kết `saleId` và `agencyId` hoạt động đúng trong schema (`prisma/schema.prisma`).
+- Dữ liệu cơ hội được kiểm tra quyền trước khi phân tích.
+- OpenAI output phải đi qua shared Zod schema: summary, win probability, priority, risks và next actions.
+- Request dùng `store: false`, privacy-safe hashed identifier, timeout và rate limit.
+- Khi không có API key hoặc provider lỗi, local heuristic trả cùng contract và UI ghi rõ nguồn kết quả.
+- Insight được cache trong PostgreSQL và tự mất hiệu lực khi dữ liệu cơ hội hoặc activity thay đổi.
 
-2.3 Backend (scaffolding & logic)
+### Testing, CI và documentation
 
-- Dùng AI để tạo cấu trúc routes/controllers/services, mẫu response format và validator skeletons. API chính đã triển khai:
-	- `GET /api/sales`, `POST /api/sales`, `PUT /api/sales/:id`, `DELETE /api/sales/:id`
-	- `GET /api/agencies`, `POST /api/agencies`, `PUT /api/agencies/:id`, `DELETE /api/agencies/:id`
-	- `GET /api/track-records`, `POST /api/track-records`, `PUT /api/track-records/:id`, `DELETE /api/track-records/:id`
-	- `GET /api/dashboard` (thống kê)
+- Node.js built-in test runner kiểm tra shared contracts, CSV security và AI fallback.
+- Smoke suite kiểm tra API thật với PostgreSQL cho auth/RBAC, export, insight, pipeline và activity history.
+- GitHub Actions chạy format, lint, typecheck, build, unit tests, migration, seed, integration tests và dependency audit.
+- AI hỗ trợ soạn README, architecture, API, testing, demo và portfolio documentation; nội dung cũ không còn đúng đã được loại bỏ.
 
-2.4 Frontend (UI & tích hợp)
+## 3. Chỉ dẫn đại diện đã sử dụng
 
-- Dùng Stitch làm phác thảo, AI giúp chuyển một số markup/logic; tôi viết lại components React + TypeScript, hooks và `services/api.ts` để gọi API thực.
-- Việt hóa các chuỗi người dùng, giữ thuật ngữ kỹ thuật cần thiết (ví dụ: `Dashboard`, `Track Record`).
-
-2.5 Test & docs
-
-- AI hỗ trợ soạn `README.md`, bản nháp `AI_USAGE.md`, và script Playwright mẫu để chụp screenshots; tôi thực thi seed, build, và kiểm tra thủ công các flows.
-
----
-
-## 3) Prompt hiệu quả nhất (đã tùy chỉnh cho SaleTrack AI)
-
-Ghi chú: dưới đây là 2 prompt chính tôi dùng — đã được tinh chỉnh để đúng endpoints, model names và ràng buộc của đề bài.
-
-### Prompt 1 — Phân tích yêu cầu & thiết kế database
+Các câu dưới đây được sửa chính tả để dễ đọc nhưng giữ nguyên ý định của phiên làm việc:
 
 ```text
-You are a senior full-stack developer. Analyze this intern coding test (SaleTrack AI).
-
-The system workflow: Sale -> Agency -> TrackRecord -> Dashboard statistics.
-
-Please produce:
-1) A concise list of entities and Prisma model names.
-2) Recommended fields for each model (including types) and foreign keys (saleId, agencyId).
-3) Minimal API endpoints to implement the core workflow (list, create, update, delete for each entity, plus dashboard stats).
-4) Suggested validation rules for create/update requests.
-5) Keep scope limited for a 1–2 day implementation (do NOT add authentication/roles).
-
-Return results as clear bullet points and a sample Prisma model schema for each entity.
+Hãy đọc lại dự án. Tôi muốn cập nhật dự án để phù hợp với công nghệ hiện nay
+và đủ tốt để đưa vào CV intern/fresher. Hãy làm từng bước một.
 ```
-
-How it helped: prompt này nhanh chóng xác định phạm vi và tránh các phụ tính năng không cần thiết (auth, permissions). Kết quả đầu ra được tôi chỉnh để khớp tên trường/casing hiện có (`saleId`, `agencyId`).
-
-### Prompt 2 — Tạo backend API scaffold (chính xác với project)
 
 ```text
-You are a senior backend developer. Generate a clean Express + TypeScript project structure and sample controller/service code for SaleTrack AI.
-
-Context:
-- Prisma models: Sale, Agency, TrackRecord (foreign keys: saleId, agencyId)
-- DB: SQLite via Prisma
-
-Requirements:
-1) Create route/controller/service examples for:
-	 - GET /api/sales (supports ?page=&limit=&search=)
-	 - POST /api/sales
-	 - GET /api/agencies (supports ?page=&limit=&search=)
-	 - POST /api/agencies
-	 - GET /api/track-records (supports ?page=&limit=&search=)
-	 - POST /api/track-records
-	 - GET /api/dashboard (returns counts and expectedRevenue sum grouped by status)
-2) Use a consistent JSON response: { success, message, data }
-3) Add basic Zod-based request validation examples
-4) Do NOT add authentication or role management
-
-Return: file-level snippets for routes, controller functions and a sample service that uses `prisma` client.
+Hãy tiếp tục bước tiếp theo, nhưng chỉ hoàn thành một bước rồi báo lại những gì
+đã thay đổi và cách kiểm chứng.
 ```
 
-How it helped: prompt 2 tạo được scaffold rất sát với cấu trúc repo hiện tại; tôi chỉ cần chỉnh logic nhỏ, thêm validation và test bằng Postman/Thunder Client.
+Khi triển khai từng phần, yêu cầu được cụ thể hóa thêm bằng các ràng buộc từ codebase: giữ backward compatibility của API khi hợp lý, không đưa secret vào client, kiểm tra quyền ở server và luôn có cách demo không tốn chi phí provider.
 
----
+## 4. Ví dụ AI có thể sai và cách kiểm soát
 
-## 4) AI gây lỗi gì và cách debug (thực tế, chọn ví dụ thể hiện tư duy)
+### Email được `trim` quá muộn
 
-Nhà tuyển dụng quan tâm bạn có kiểm soát AI hay không — nên mô tả rõ quy trình debug.
+Shared login schema ban đầu kiểm tra định dạng email trước khi loại bỏ khoảng trắng. Unit test mới đã phát hiện trường hợp `"  ADMIN@SALETRACK.AI  "` bị từ chối. Schema được sửa để preprocess khoảng trắng trước, sau đó mới validate và lowercase.
 
-### Vấn đề A — trường payload không khớp (`sale_id` vs `saleId`)
+### Tài liệu cũ không còn khớp code
 
-- Mô tả: AI gợi ý một số ví dụ payload dùng `sale_id` (snake_case) trong khi backend/Prisma dùng `saleId` (camelCase). Khi gửi request tạo Agency, backend không nhận đúng và quan hệ không được thiết lập.
+Một số nội dung cũ vẫn mô tả SQLite, không authentication và không automated tests dù code đã chuyển sang PostgreSQL/RBAC/CI. Cách xử lý là đối chiếu tài liệu với `package.json`, Prisma schema, routes và test scripts rồi viết lại thay vì tiếp tục vá từng đoạn.
 
-Debug & fix:
-1. Kiểm tra request body trong browser devtools / Thunder Client.
-2. So sánh với Prisma schema (`backend/prisma/schema.prisma`).
-3. Sửa frontend `services/agenciesService` để gửi `saleId` thay vì `sale_id`.
-4. Chạy lại `POST /api/agencies` và kiểm tra DB / API response.
+### Không tin trực tiếp vào nội dung do model sinh
 
-### Vấn đề B — Dashboard thiếu các trạng thái (status) khi count
+AI insight không được trả thẳng về UI. Backend yêu cầu Structured Output, parse lại bằng shared Zod schema, giới hạn số phần tử/độ dài và chuyển sang deterministic fallback nếu provider trả lỗi hoặc dữ liệu không hợp lệ.
 
-- Mô tả: API `GET /api/dashboard` group by status chỉ trả các status có bản ghi. Nếu một status không có bản ghi, frontend không hiển thị cột/ô tương ứng.
+### Authorization không chỉ nằm ở giao diện
 
-Debug & fix:
-1. Kiểm tra response của API và so sánh với enum của Prisma (`TrackStatus`).
-2. Điều chỉnh service để đảm bảo luôn trả đủ các keys: NEW, CONTACTED, POTENTIAL, CLOSED, LOST — giá trị 0 nếu không có.
-3. Cập nhật frontend render logic để đọc keys cố định.
+Ẩn nút trên frontend không đủ bảo mật. Role middleware chặn hành động không hợp lệ, còn service query áp ownership scope để tài khoản `SALES` không thể đọc hoặc sửa dữ liệu của Sale khác bằng cách gọi API trực tiếp.
 
-### Vấn đề C — Automation Unicode / Playwright
+## 5. Bằng chứng kiểm chứng
 
-- Mô tả: script PowerShell dùng Playwright gặp vấn đề encoding khi fill placeholder có dấu tiếng Việt, dẫn tới test tự động không tìm được selector.
-
-Fix: sử dụng selector bằng `input[type="search"]` hoặc normalize input (loại bỏ dấu) khi cần test không dấu; test thủ công để xác nhận behavior với dữ liệu có dấu.
-
-Quy trình chung debug: reproduce => inspect request/response and logs => compare with schema/types => apply minimal fix => run unit/manual checks => commit small patch.
-
----
-
-## 5) Link chia sẻ đoạn chat / copy prompt (bắt buộc)
-
-- Tôi KHÔNG đính kèm link chat công khai (nhiều phiên và privacy). Thay vào đó, tôi sao chép các prompt quan trọng ở phần 3 (bên trên). Các prompt này đủ để reviewer hiểu cách tôi điều hướng AI.
-
-Nếu reviewer cần, tôi có thể cung cấp transcript phiên làm việc (cần xin phép access) hoặc export đoạn chat cụ thể.
-
----
-
-## Phụ lục: runbook ngắn (để reviewer có thể tái tạo)
-
-1) Cài đặt và seed database:
+Các lệnh chính chạy từ repository root:
 
 ```bash
-npm install
-cd backend
-npx prisma generate
-npx prisma migrate dev --name init
-npm run prisma:seed
-cd ..
-npm run dev
+npm run verify
+npm run test:integration
+npm audit --omit=dev
 ```
 
-2) Test API bằng Thunder Client/Postman: kiểm tra luồng Create Sale → Create Agency → Create TrackRecord → GET /api/dashboard
+Trạng thái tại thời điểm hoàn thiện tài liệu:
 
-3) Tự động chụp screenshots (Playwright): script mẫu có trong repository (xem `AI_USAGE.md` hoặc README).
+- 15/15 unit tests đạt.
+- 87/87 API integration assertions đạt trên PostgreSQL 18 sạch, đã migrate và seed.
+- Prettier, ESLint, TypeScript và production builds đạt.
+- Production dependency audit: 0 vulnerability.
+- OpenAI provider contract được kiểm tra bằng local mock server; CI không gọi API trả phí.
 
----
+Chi tiết nằm trong [`docs/testing.md`](docs/testing.md) và workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
-Nếu bạn muốn, mình có thể:
-- (A) tinh chỉnh giọng văn thêm trang trọng cho CV/portfolio; hoặc
-- (B) tách phần kỹ thuật (design + prompts + debug) sang `docs/report.md` để nộp kèm.
+## 6. Trách nhiệm của ứng viên khi trình bày
 
-Kết: file này trình bày rõ ràng 5 mục theo yêu cầu đề bài, với prompt đã chỉnh sát dự án. Hãy đọc kỹ trước khi nộp — và chuẩn bị giải thích ngắn gọn 3 điểm: (1) requirement breakdown, (2) data model trade-offs, (3) ví dụ debug từ phần 4.
-Mục đích: tài liệu này trình bày cách ứng viên đã dùng trợ lý AI trong quá trình phát triển, những phần AI hỗ trợ, cách kiểm chứng và các quyết định kỹ thuật quan trọng. Văn bản viết bằng tiếng Việt để dễ đọc với nhà tuyển dụng; thuật ngữ kỹ thuật giữ tiếng Anh khi cần.
+Ứng viên nên tự giải thích được:
 
-Tóm tắt ngắn (1 câu): tôi đã sử dụng trợ lý AI để tăng tốc thiết kế schema, scaffolding API và UI, sau đó kiểm tra, chỉnh sửa và xác thực mọi output trước khi merge vào codebase.
+1. Quan hệ `Sale → Agency → TrackRecord` và lý do ownership đi qua các quan hệ này.
+2. Vì sao session token chỉ lưu dạng hash và được đặt trong cookie `HttpOnly`.
+3. Vì sao CSV formula injection là vấn đề bảo mật dù file chỉ dùng để báo cáo.
+4. Cache key của insight thay đổi khi business evidence thay đổi như thế nào.
+5. Sự khác nhau giữa OpenAI insight và deterministic local fallback.
+6. Test nào là unit, test nào dùng API/PostgreSQL thật và GitHub Actions khởi tạo môi trường ra sao.
 
-1) Công cụ AI đã sử dụng
+Không nên nhận là tự viết thủ công mọi dòng code. Cách trình bày chính xác là: AI hỗ trợ phân tích và triển khai, còn phạm vi được quyết định theo từng bước và kết quả được kiểm chứng bằng contracts, automated tests, integration tests và review tài liệu.
 
-- Chat-based coding assistant (hỗ trợ viết/gợi ý code, tư vấn kiến trúc, soạn prompt). Không dùng output AI như bản chính thức — mọi đoạn code/đề xuất đều được rà tay và chạy build/test.
+## 7. Giới hạn hiện tại
 
-2) Phạm vi AI hỗ trợ (cụ thể)
-
-- Phân tích nhanh repo và liệt kê file cấu hình quan trọng.
-- Thiết kế sơ bộ Prisma models và sinh seed data tiếng Việt.P
-- Sinh scaffolding cho REST API (routes/controllers/services) và validator schemas.
-- Chuyển layout HTML thành React + TypeScript components; viết hooks và `services/api.ts`.
-- Việt hóa UI visible strings (menu, labels, placeholders, tooltips) và thêm tính năng "Tìm nhanh" trên Dashboard.
-
-3) 1–2 prompt quan trọng nhất (có thể cung cấp cho reviewer)
-
-- Prompt A (repo review + runbook):
-
-	Bạn là developer, hãy duyệt repo SaleTrack AI và liệt kê các file cấu hình quan trọng, điểm bất đồng, và các bước cần làm để chạy project local (Prisma, seed, run frontend/backend).
-
-- Prompt B (UI + search):
-
-	Hãy Việt hóa giao diện: chuyển các chuỗi người dùng nhìn thấy sang Tiếng Việt (giữ thuật ngữ kỹ thuật bằng tiếng Anh khi phù hợp), và biến thanh tìm kiếm Dashboard thành chức năng "Tìm nhanh" (gọi các API list có `search` và deep-link sang trang đích với `?search=`).
-
-4) Các lỗi/nhược điểm do AI gây ra và cách tôi sửa
-
-- Tài liệu bất đồng: `docs/api-documentation.md` ghi port `4000` trong khi backend chạy mặc định `5000` — tôi sửa document thủ công.
-- Naming conventions: Prisma model dùng camelCase (`saleId`, `agencyId`). Nếu cần snake_case cho DB table/column thì phải thêm `@map`/`@@map` và chạy migrate — tôi để nguyên camelCase để tránh thay đổi schema không cần thiết cho demo.
-- Automation fragility: script PowerShell ban đầu gặp vấn đề Unicode khi điều khiển Playwright — tôi chuyển selector và kiểm tra bằng input ASCII/non-accented hoặc normalize trước khi capture.
-- Patch drift: khi làm nhiều thay đổi, một số patch lớn bị lệch context — tôi chia nhỏ commit, build và test sau mỗi cụm thay đổi.
-
-Mọi sửa đổi quan trọng đều được kiểm tra bằng: `npm run build` (frontend), `npm run build` (backend), và seed + manual sanity check trên UI.
-
-5) Cách tái tạo kết quả (runbook ngắn)
-
-- Cài đặt & seed (từ thư mục gốc):
-
-```bash
-npm install
-cd backend
-npx prisma generate
-npx prisma migrate dev --name init
-npm run prisma:seed
-cd ..
-npm run dev
-```
-
-- Tự động chụp screenshot (Playwright), đảm bảo `127.0.0.1:5173` hoạt động:
-
-```bash
-# cài playwright nếu cần
-npm i -D playwright
-node capture-screenshots.js
-```
-
-`capture-screenshots.js` (ví dụ có trong `AI_USAGE.md`): script tạo `dashboard.png`, `sales-page.png`, `agencies-page.png`, `track-records-page.png`.
-
-6) Những điều ứng viên nên giải thích trong buổi phỏng vấn
-
-- Cách phân tích yêu cầu và tách tính năng (CRUD, Dashboard, Search).
-- Lý do thiết kế dữ liệu (models/relations) và trade-offs (camelCase vs snake_case).
-- Cách dùng AI: phạm vi, prompts, kiểm soát chất lượng đầu ra.
-- Các lỗi gặp phải và cách khắc phục (ví dụ port mismatch, encoding, patch drift).
-- Đề xuất nâng cấp (tests, lint, CI, auth, production hardening).
-
-7) Cam kết tính chính xác & đạo đức
-
-- Tôi cam kết mọi đoạn mã do AI gợi ý đều được tôi rà tay, điều chỉnh và kiểm thử. Mọi nội dung nhạy cảm hoặc không phù hợp đều bị loại bỏ.
-
-8) Liên kết & file tham chiếu
-
-- File chính: `AI_USAGE.md` (this file)
-- Hướng dẫn chạy: `README.md`
-- Screenshots: thư mục `screenshots/` (bốn file yêu cầu)
-
-Nếu bạn muốn, tôi sẽ: (A) tinh chỉnh văn phong thêm trang trọng nữa, (B) tạo `docs/report.md` chi tiết hơn cho reviewer, hoặc (C) commit + push các thay đổi và mở PR.
-
+- Chưa có production deployment, managed secrets hay observability stack.
+- Seed account dùng chung mật khẩu demo và tuyệt đối không phù hợp cho production.
+- Insight là decision support, không phải cam kết kết quả bán hàng.
+- Screenshot portfolio cần được chụp lại từ phiên bản hiện tại; xem [`screenshots/README.md`](screenshots/README.md).
