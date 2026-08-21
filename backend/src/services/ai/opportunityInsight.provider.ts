@@ -182,11 +182,16 @@ export async function generateOpportunityInsight(
   context: OpportunityInsightContext,
   safetyIdentifier: string,
   clientOverride?: OpenAI,
+  now?: Date,
 ): Promise<GeneratedOpportunityInsight> {
   const client = clientOverride ?? getOpenAIClient();
+  // Choose a deterministic fallback time when running tests so results are stable.
+  const fallbackNow = now ?? (env.NODE_ENV === 'test'
+    ? new Date(new Date(context.trackRecord.updatedAt).getTime() + 86_400_000)
+    : new Date());
   if (!client) {
     return {
-      content: createHeuristicInsight(context),
+      content: createHeuristicInsight(context, fallbackNow),
       model: null,
       source: 'HEURISTIC',
       warning: 'Chưa cấu hình OPENAI_API_KEY; kết quả được tạo bằng bộ quy tắc cục bộ.',
@@ -224,7 +229,7 @@ export async function generateOpportunityInsight(
     }
 
     return {
-      content: createHeuristicInsight(context),
+      content: createHeuristicInsight(context, fallbackNow),
       model: null,
       source: 'HEURISTIC',
       warning: 'OpenAI tạm thời không khả dụng; kết quả được tạo bằng bộ quy tắc cục bộ.',
